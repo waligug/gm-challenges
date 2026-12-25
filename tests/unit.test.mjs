@@ -160,3 +160,13 @@ test("team colours stay readable", () => {
 	}
 	assert.equal(teamVars(["red;}", null]).team, "#39465a");
 });
+test("changed league settings are caught, scheduled ones are not", async () => {
+	const { prepareLeague, verifyRun } = await import("../docs/lib/league.js");
+	const base = { gameAttributes: { startingSeason: 2025, season: 2025, phase: 0, difficulty: 0, salaryCapType: "soft", injuryRate: 0.01, salaryCap: 1 }, scheduledEvents: [{ type: "gameAttributes", info: { salaryCap: 2 } }], teams: [{ tid: 3, seasons: [{}] }], events: [{}] };
+	const c = { id: "a", tid: 3, team: "X", startingSeason: 2025, firstSeason: 2025, seasons: 5 }, d = prepareLeague(base, { id: "a", tid: 3 });
+	assert.equal(d.events, undefined);
+	d.gameAttributes.salaryCap = 2;
+	assert.deepEqual(verifyRun(d, c).errors, []);
+	d.gameAttributes.injuryRate = 0;
+	assert.match(verifyRun(d, c).errors[0], /injury rate/);
+});

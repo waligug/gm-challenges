@@ -14,7 +14,8 @@ import { startAutoPlay } from "../worker/core/league/autoPlay.ts";
 import ovr from "../worker/core/team/ovr.ts";
 
 declare const process: any;
-const { OUT, BASE, SEASON, START_PHASE, MODE, N, YEARS } = process.env;
+const { OUT, BASE, SEASON, START_PHASE, GMC_MODE, N, YEARS } = process.env; // not MODE: vitest overwrites that
+if (GMC_MODE !== "base" && GMC_MODE !== "sim") throw new Error("Set GMC_MODE to base or sim");
 const season = Number(SEASON), startPhase = Number(START_PHASE);
 
 const dump = async (small = false) => {
@@ -42,7 +43,7 @@ test("gen", async () => {
 	const t0 = Date.now();
 	const real = !BASE.startsWith("random");
 	const opts: any = real ? { type: "real", season, phase: startPhase, randomDebuts: false, randomDebutsKeepCurrent: false, realDraftRatings: "rookie", realStats: "lastSeason", includePlayers: true } : undefined;
-	const fromBase = MODE === "sim";
+	const fromBase = GMC_MODE === "sim";
 	const data: any = fromBase ? JSON.parse(fs.readFileSync(`${OUT}/base/${BASE}.json`, "utf8")) : real ? await realRosters.getLeague(opts) : {};
 	delete data._ovr;
 	if (fromBase) data.startingSeason = data.gameAttributes.startingSeason;
@@ -60,13 +61,18 @@ test("gen", async () => {
 	} as any);
 	await league.loadGameAttributes();
 	const base = fromBase ? { players: [] } as any : await dump();
-	if (MODE !== "sim") {
+	if (GMC_MODE === "base") {
+		if (BASE === "2014-0") {
+			// Old pick trades aren't in the game's data: Brooklyn owes Boston its 2014, 2016 and 2017 firsts
+			const tid = (a: string) => base.teams.find((t: any) => t.abbrev === a).tid;
+			for (const dp of base.draftPicks) if (dp.originalTid === tid("BKN") && dp.round === 1 && [2014, 2016, 2017].includes(dp.season)) dp.tid = tid("BOS");
+		}
 		base._ovr = {};
 		for (const t of base.teams) base._ovr[t.tid] = ovr(base.players.filter((p: any) => p.tid === t.tid && p.injury.gamesRemaining < 60).map((p: any) => ({ ratings: { ...last(p.ratings) as any } })) as any);
 		fs.writeFileSync(`${OUT}/base/${BASE}.json`, JSON.stringify(base));
 	}
 	console.log(BASE, "created", Date.now() - t0, "ms", base.players.length, "players", JSON.stringify(base).length);
-	if (MODE === "base") return;
+	if (GMC_MODE === "base") return;
 	const { extractRun } = await import(/* @vite-ignore */ "./lib/league.js" as any);
 	const first = startPhase >= PHASE.PLAYOFFS ? season + 1 : season;
 	const runs: any = {};

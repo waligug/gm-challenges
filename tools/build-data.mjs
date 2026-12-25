@@ -53,6 +53,13 @@ let bytes = 0;
 for (const s of SCENARIOS) { const b = `${s.season}-${s.phase}`; bytes += add(s, b, load(b).teams.find((t) => t.abbrev === s.abbrev).tid); }
 for (const s of RANDOM) { const teams = baseInfo(s.base, `leagues/${s.id}.json.gz`).teams; const rank = { worst: teams.length, middle: Math.ceil(teams.length / 2), best: 1 }[s.pick]; bytes += add(s, s.base, teams.find((t) => t.startRank === rank).tid); }
 
+// Every simulation must come from the saved starting file, and hand edits must have survived
+for (const b in bases) {
+	const made = fs.statSync(`${gen}/base/${b}.json`).mtimeMs;
+	if (b.startsWith("random")) for (const f of fs.readdirSync(`${gen}/sims`)) if (f.startsWith(`${b}-`) && fs.statSync(`${gen}/sims/${f}`).mtimeMs < made) throw new Error(`${f} is older than its starting league`);
+}
+{ const d = load("2014-0"), t = (a) => d.teams.find((x) => x.abbrev === a).tid; if (d.draftPicks.filter((x) => x.originalTid === t("BKN") && x.round === 1 && x.tid === t("BOS")).length !== 3) throw new Error("Brooklyn's traded picks are missing"); }
+
 const par = {}, stats = []; let sims = Infinity;
 for (const b in bases) {
 	const files = fs.readdirSync(`${gen}/sims`).filter((f) => f.startsWith(`${b}-`) && Number(f.slice(b.length + 1, -5)) < 90);
