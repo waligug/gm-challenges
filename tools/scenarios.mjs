@@ -42,8 +42,3 @@ export const SCENARIOS = [
 ["mj-chi","After the Last Dance",1999,PRE,"CHI","classic","Jordan, Pippen, Rodman and Phil are gone.","Six titles, then everybody left at once. Take over the emptiest champion in history."],
 ["shaq-orl","Orlando loses Shaq",1997,PRE,"ORL","classic","Penny stayed. Shaq went Hollywood.","Shaquille O'Neal left for the Lakers for nothing in return. Keep Penny Hardaway's Magic near the top."],
 ].map(([id,title,season,phase,abbrev,era,tagline,story])=>({id,title,season,phase,abbrev,era,tagline,story}));
-export const RANDOM = [
- {id:"random-worst",title:"Rock bottom",base:"random-a",pick:"worst",tagline:"The worst team in a league of strangers.",story:"Every player is made up, so knowing NBA history won't help you. You take over the weakest roster in the league."},
- {id:"random-middle",title:"Stuck in the middle",base:"random-b",pick:"middle",tagline:"Too good to tank, too bad to matter.",story:"A league of made-up players and a perfectly average team. Pick a direction and commit to it."},
- {id:"random-best",title:"Heavy favorites",base:"random-c",pick:"best",tagline:"The best roster in the league. No excuses.",story:"A league of made-up players, and yours are the best. Now keep it going when the contracts come due."},
-];

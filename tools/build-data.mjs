@@ -1,6 +1,7 @@
 // node tools/build-data.mjs <gen dir>. Turns generated leagues and simulations into docs/data and docs/leagues.
 import fs from "node:fs"; import zlib from "node:zlib"; import path from "node:path";
-import { SCENARIOS, RANDOM, DRAFT } from "./scenarios.mjs";
+import { SCENARIOS } from "./scenarios.mjs";
+import { useRealTeams } from "./nba.mjs";
 import { prepareLeague } from "../docs/lib/league.js";
 import { scoreRun, SCORE_VERSION } from "../docs/lib/score.js";
 const gen = process.argv[2], docs = path.join(import.meta.dirname, "../docs"), SEASONS = 5;
@@ -21,7 +22,7 @@ const addNames = (d, b) => {
 	for (const p of d.players) for (const r of p.relatives ?? []) { const q = byPid.get(r.pid); if (q) r.name = `${q.firstName} ${q.lastName}`; }
 	return d;
 };
-const load = (b) => (cache[b] ??= addNames(JSON.parse(fs.readFileSync(`${gen}/base/${b}.json`, "utf8")), b));
+const load = (b) => (cache[b] ??= useRealTeams(addNames(JSON.parse(fs.readFileSync(`${gen}/base/${b}.json`, "utf8")), b)));
 const yr = (s) => `${s - 1}-${String(s).slice(2)}`;
 const bases = {}, out = [];
 const baseInfo = (id, file) => {
@@ -29,12 +30,13 @@ const baseInfo = (id, file) => {
 	const d = load(id), season = d.gameAttributes.season, late = d.gameAttributes.phase >= 3;
 	const ranked = d.teams.filter((t) => !t.disabled).sort((a, b) => d._ovr[b.tid] - d._ovr[a.tid]);
 	return (bases[id] = {
-		label: id.startsWith("random") ? `Random players, league ${id.at(-1).toUpperCase()}` : late ? `Summer ${season} (before the draft)` : `${yr(season)} preseason`,
+		label: late ? `Summer ${season} (before the draft)` : `${yr(season)} preseason`,
 		startingSeason: d.gameAttributes.startingSeason, firstSeason: late ? season + 1 : season,
 		startLabel: late ? `Summer ${season}, right before the draft` : `Before the ${yr(season)} season`, file,
 		teams: d.teams.filter((t) => !t.disabled).map((t) => ({ tid: t.tid, abbrev: t.abbrev, name: `${t.region} ${t.name}`, colors: t.colors, startOvr: d._ovr[t.tid], startRank: ranked.indexOf(t) + 1 })).sort((a, b) => a.name.localeCompare(b.name)),
 	});
 };
+const SRID = { GS: "GSW", NYC: "NYK", SA: "SAS", BKN: "BRK", NOL: "NOP" };
 const NOTES = {
 	"luka-dal": "Anthony Davis and Kyrie Irving both have expiring contracts in the game. Re-sign them right after the draft or lose them.",
 	"nets-bkn": "The game doesn't store old pick trades, so we moved Brooklyn's 2014, 2016 and 2017 first-rounders to Boston by hand. The 2017 one was really a swap.",
@@ -45,21 +47,17 @@ const add = (s, baseId, tid) => {
 	const gz = zlib.gzipSync(JSON.stringify(prepareLeague(clean, { id: s.id, tid })), { level: 9 });
 	fs.writeFileSync(`${docs}/${file}`, gz);
 	const stars = d.players.filter((p) => p.tid === tid).map((p) => ({ name: `${p.firstName} ${p.lastName}`, ovr: p.ratings.at(-1).ovr, age: d.gameAttributes.season - p.born.year })).sort((a, b) => b.ovr - a.ovr).slice(0, 5);
-	out.push({ id: s.id, title: s.title, year: info.firstSeason - (info.firstSeason > info.startingSeason ? 1 : 0), era: s.era ?? "random", team: t.name, abbrev: t.abbrev, tid, colors: t.colors, baseId, file,
+	out.push({ id: s.id, title: s.title, year: info.firstSeason - (info.firstSeason > info.startingSeason ? 1 : 0), era: s.era, team: t.name, abbrev: t.abbrev, tid, colors: t.colors, baseId, file,
 		startingSeason: info.startingSeason, firstSeason: info.firstSeason, seasons: SEASONS, startLabel: info.startLabel, tagline: s.tagline, story: s.story, stars, startOvr: t.startOvr, startRank: t.startRank, ...(NOTES[s.id] && { note: NOTES[s.id] }) });
 	return gz.length;
 };
 let bytes = 0;
-for (const s of SCENARIOS) { const b = `${s.season}-${s.phase}`; bytes += add(s, b, load(b).teams.find((t) => t.abbrev === s.abbrev).tid); }
-for (const s of RANDOM) { const teams = baseInfo(s.base, `leagues/${s.id}.json.gz`).teams; const rank = { worst: teams.length, middle: Math.ceil(teams.length / 2), best: 1 }[s.pick]; bytes += add(s, s.base, teams.find((t) => t.startRank === rank).tid); }
+for (const s of SCENARIOS) { const b = `${s.season}-${s.phase}`; bytes += add(s, b, load(b).teams.find((t) => t.srID === SRID[s.abbrev] || t.srID === s.abbrev || (s.abbrev === "CHA" && /^CH[AHO]$/.test(t.srID ?? ""))).tid); }
 
-// Every simulation must come from the saved starting file, and hand edits must have survived
-for (const b in bases) {
-	const made = fs.statSync(`${gen}/base/${b}.json`).mtimeMs;
-	if (b.startsWith("random")) for (const f of fs.readdirSync(`${gen}/sims`)) if (f.startsWith(`${b}-`) && fs.statSync(`${gen}/sims/${f}`).mtimeMs < made) throw new Error(`${f} is older than its starting league`);
-}
+// Hand edits must have survived
 { const d = load("2014-0"), t = (a) => d.teams.find((x) => x.abbrev === a).tid; if (d.draftPicks.filter((x) => x.originalTid === t("BKN") && x.round === 1 && x.tid === t("BOS")).length !== 3) throw new Error("Brooklyn's traded picks are missing"); }
 
+{ const c = out.find((s) => s.id === "bobcats-cha"); if (c.team !== "Charlotte Bobcats") throw new Error(`bobcats-cha is ${c.team}`); }
 const par = {}, stats = []; let sims = Infinity;
 for (const b in bases) {
 	const files = fs.readdirSync(`${gen}/sims`).filter((f) => f.startsWith(`${b}-`) && Number(f.slice(b.length + 1, -5)) < 90);

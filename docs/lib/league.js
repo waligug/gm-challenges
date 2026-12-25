@@ -115,8 +115,10 @@ const FAIR_KEYS = ["aiTradesFactor", "budget", "challengeSisyphusMode", "challen
 const words = (k) => k.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
 
 // Turn a base league into the exact starting file for a challenge
-export const prepareLeague = (data, { id, tid, rules = {} }) => {
+export const prepareLeague = (data, { id, tid, rules = {}, def }) => {
 	const ga = { ...data.gameAttributes, userTid: tid, userTids: [tid], gmcId: id };
+	if (def) ga.gmcDef = def; // lets an upload find its own custom challenge
+	else delete ga.gmcDef;
 	for (const k of RULE_KEYS) if (rules[k] !== undefined) ga[k] = rules[k];
 	ga.lowestDifficulty = ga.difficulty;
 	delete ga.gameOver;
@@ -125,6 +127,25 @@ export const prepareLeague = (data, { id, tid, rules = {} }) => {
 	// These belong to whoever ran the league before
 	const { trade, events, negotiations, messages, savedTrades, savedTradingBlock, ...rest } = data;
 	return { ...rest, gameAttributes: ga };
+};
+
+// Which challenge an export belongs to: { id, def } (def only for custom ones)
+export const stampOf = (data) => ({ id: data.gameAttributes.gmcId, def: data.gameAttributes.gmcDef });
+
+// Did this run really begin from the shared starting file? Compares every player who was in the league on day one:
+// same birth year and the same 15 ratings that season. start: the challenge's (or base's) starting league.
+const RATINGS = ["hgt", "stre", "spd", "jmp", "endu", "ins", "dnk", "ft", "fg", "tp", "diq", "oiq", "drb", "pss", "reb"];
+export const verifyStart = (data, start) => {
+	const now = new Map((data.players ?? []).map((p) => [p.pid, p])), season = start.gameAttributes.season;
+	let checked = 0, matched = 0;
+	for (const p of start.players) {
+		const r = p.ratings.at(-1);
+		if (p.tid < 0 || r.season !== season) continue;
+		checked++;
+		const q = now.get(p.pid), t = q?.ratings.find((x) => x.season === season);
+		if (t && q.born.year === p.born.year && RATINGS.every((k) => t[k] === r[k])) matched++;
+	}
+	return { checked, matched, ok: checked > 0 && matched / checked >= 0.98 };
 };
 
 // Returns { errors, warnings }. Any error means the run can't be submitted as official.

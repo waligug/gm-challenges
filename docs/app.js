@@ -12,7 +12,7 @@ export const message = (title, text, action) => ({ title, body: h("div", { class
 
 // ---- home
 const filter = { era: "all", q: "" };
-const ERAS = [["all", "All"], ["recent", "Recent trades"], ["classic", "Classics"], ["random", "Random players"]];
+const ERAS = [["all", "All"], ["recent", "Recent trades"], ["classic", "Classics"]];
 const plain = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 const card = (c) => {

@@ -1,22 +1,31 @@
-import { DEFAULT_RULES, gzipLeague, prepareLeague, readLeagueFile } from "./lib/league.js";
+import { DEFAULT_RULES, gzipLeague, prepareLeague, readLeagueFile, stampOf } from "./lib/league.js";
 import { analyze } from "./analyze.js";
 
-self.onmessage = async ({ data: { job, file, url, challenge } }) => {
+// "open" reads a file and says which challenge it belongs to; "score" then scores that same file.
+let opened;
+const getLeague = async (url) => {
+	const res = await fetch(url);
+	if (!res.ok) throw new Error("The league file couldn't be downloaded. Try again in a minute.");
+	return readLeagueFile(await res.blob());
+};
+
+self.onmessage = async ({ data: { job, file, url, challenge, def } }) => {
 	const status = (text) => self.postMessage({ status: text });
 	try {
 		let result;
-		if (job === "analyze") {
-			status("Reading the file. Big leagues can take a minute.");
-			const data = await readLeagueFile(file);
-			status("Checking the run and adding up the score.");
-			result = analyze(data, challenge);
+		if (job === "open") {
+			status("Reading your league.");
+			opened = await readLeagueFile(file);
+			result = stampOf(opened);
+		} else if (job === "score") {
+			// url: the starting league file for this challenge
+			status("Checking it against the starting league.");
+			result = analyze(opened, challenge, await getLeague(url));
 		} else {
 			status("Getting the league.");
-			const res = await fetch(url);
-			if (!res.ok) throw new Error("The league file couldn't be downloaded. Try again in a minute.");
-			const data = await readLeagueFile(await res.blob());
+			const data = await getLeague(url);
 			status("Setting up your team and rules.");
-			result = await gzipLeague(prepareLeague(data, { id: challenge.id, tid: challenge.tid, rules: { ...DEFAULT_RULES, ...challenge.rules } }));
+			result = await gzipLeague(prepareLeague(data, { id: challenge.id, tid: challenge.tid, rules: { ...DEFAULT_RULES, ...challenge.rules }, def }));
 		}
 		self.postMessage({ result });
 	} catch (error) {
