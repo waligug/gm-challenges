@@ -1,0 +1,279 @@
+[
+ {
+  "id": "fix-luka",
+  "title": "Life after Luka",
+  "year": 2025,
+  "era": "recent",
+  "team": "Dallas Mavericks",
+  "abbrev": "DAL",
+  "tid": 6,
+  "colors": [
+   "#00285e",
+   "#bbc4ca",
+   "#ffffff"
+  ],
+  "baseId": "fix-2025",
+  "file": "leagues/fix-luka.json.gz",
+  "startingSeason": 2025,
+  "firstSeason": 2026,
+  "seasons": 5,
+  "startLabel": "After the 2025 season, before the draft",
+  "tagline": "Luka is a Laker. You inherit what's left.",
+  "story": "Dallas traded Luka Dončić and got Anthony Davis back. The season fell apart, then the lottery handed over the first pick.",
+  "stars": [
+   {
+    "name": "Andre Okafor",
+    "ovr": 69,
+    "age": 27
+   },
+   {
+    "name": "Theo Cole",
+    "ovr": 68,
+    "age": 21
+   },
+   {
+    "name": "Theo Novak",
+    "ovr": 66,
+    "age": 25
+   },
+   {
+    "name": "Sam Okafor",
+    "ovr": 65,
+    "age": 32
+   }
+  ],
+  "startOvr": 44,
+  "startRank": 20
+ },
+ {
+  "id": "fix-fox",
+  "title": "Sacramento without Fox",
+  "year": 2025,
+  "era": "recent",
+  "team": "Sacramento Kings",
+  "abbrev": "SAC",
+  "tid": 25,
+  "colors": [
+   "#5a2d81",
+   "#63727a",
+   "#ffffff"
+  ],
+  "baseId": "fix-2025",
+  "file": "leagues/fix-fox.json.gz",
+  "startingSeason": 2025,
+  "firstSeason": 2026,
+  "seasons": 3,
+  "startLabel": "After the 2025 season, before the draft",
+  "tagline": "The beam went out.",
+  "story": "The Kings are stuck in the middle. Get them out, in either direction.",
+  "stars": [
+   {
+    "name": "Andre Lee",
+    "ovr": 72,
+    "age": 31
+   },
+   {
+    "name": "Luis Diallo",
+    "ovr": 70,
+    "age": 27
+   },
+   {
+    "name": "Theo Banks",
+    "ovr": 68,
+    "age": 29
+   },
+   {
+    "name": "Marcus Diallo",
+    "ovr": 66,
+    "age": 26
+   }
+  ],
+  "startOvr": 45,
+  "startRank": 19
+ },
+ {
+  "id": "fix-brooklyn",
+  "title": "Brooklyn's Big 3 breaks up",
+  "year": 2025,
+  "era": "recent",
+  "team": "Brooklyn Nets",
+  "abbrev": "BKN",
+  "tid": 2,
+  "colors": [
+   "#000000",
+   "#ffffff",
+   "#ffffff"
+  ],
+  "baseId": "fix-2025",
+  "file": "leagues/fix-brooklyn.json.gz",
+  "startingSeason": 2025,
+  "firstSeason": 2026,
+  "seasons": 5,
+  "startLabel": "After the 2025 season, before the draft",
+  "tagline": "Harden, Kyrie and Durant all asked out.",
+  "story": "You have role players and draft picks.",
+  "stars": [
+   {
+    "name": "Sam Lee",
+    "ovr": 75,
+    "age": 34
+   },
+   {
+    "name": "Sam Novak",
+    "ovr": 70,
+    "age": 24
+   },
+   {
+    "name": "Marcus Diallo",
+    "ovr": 69,
+    "age": 23
+   },
+   {
+    "name": "Andre Ortiz",
+    "ovr": 69,
+    "age": 32
+   }
+  ],
+  "startOvr": 39,
+  "startRank": 23
+ },
+ {
+  "id": "fix-decision",
+  "title": "The Decision",
+  "year": 2011,
+  "era": "classic",
+  "team": "Cleveland Cavaliers",
+  "abbrev": "CLE",
+  "tid": 5,
+  "colors": [
+   "#6f263d",
+   "#ffb81c",
+   "#ffffff"
+  ],
+  "baseId": "fix-2011",
+  "file": "leagues/fix-decision.json.gz",
+  "startingSeason": 2011,
+  "firstSeason": 2011,
+  "seasons": 5,
+  "startLabel": "Before the 2011 season",
+  "tagline": "He took his talents to South Beach.",
+  "story": "Cleveland went from 61 wins to 19. Start with the wreckage.",
+  "stars": [
+   {
+    "name": "Theo Marsh",
+    "ovr": 71,
+    "age": 34
+   },
+   {
+    "name": "Sam Hayes",
+    "ovr": 70,
+    "age": 20
+   },
+   {
+    "name": "Theo Cole",
+    "ovr": 68,
+    "age": 26
+   },
+   {
+    "name": "Andre Ortiz",
+    "ovr": 64,
+    "age": 31
+   }
+  ],
+  "startOvr": 30,
+  "startRank": 29,
+  "note": "The roster is close to the real one, but not exact."
+ },
+ {
+  "id": "fix-heat",
+  "title": "The Heatles",
+  "year": 2011,
+  "era": "classic",
+  "team": "Miami Heat",
+  "abbrev": "MIA",
+  "tid": 15,
+  "colors": [
+   "#98002e",
+   "#f9a01b",
+   "#ffffff"
+  ],
+  "baseId": "fix-2011",
+  "file": "leagues/fix-heat.json.gz",
+  "startingSeason": 2011,
+  "firstSeason": 2011,
+  "seasons": 10,
+  "startLabel": "Before the 2011 season",
+  "tagline": "Not one, not two, not three...",
+  "story": "They won two titles. Anything less than that is a failure.",
+  "stars": [
+   {
+    "name": "Marcus Ortiz",
+    "ovr": 79,
+    "age": 21
+   },
+   {
+    "name": "Sam Hayes",
+    "ovr": 71,
+    "age": 32
+   },
+   {
+    "name": "Sam Banks",
+    "ovr": 71,
+    "age": 20
+   },
+   {
+    "name": "Sam Cole",
+    "ovr": 69,
+    "age": 22
+   }
+  ],
+  "startOvr": 72,
+  "startRank": 1
+ },
+ {
+  "id": "fix-random",
+  "title": "Rock bottom",
+  "year": 2011,
+  "era": "random",
+  "team": "Minnesota Timberwolves",
+  "abbrev": "MIN",
+  "tid": 17,
+  "colors": [
+   "#0c2340",
+   "#78be20",
+   "#ffffff"
+  ],
+  "baseId": "fix-2011",
+  "file": "leagues/fix-random.json.gz",
+  "startingSeason": 2011,
+  "firstSeason": 2011,
+  "seasons": 5,
+  "startLabel": "Before the 2011 season",
+  "tagline": "The worst team in a league of strangers.",
+  "story": "Every player is made up, so knowing NBA history won't help you.",
+  "stars": [
+   {
+    "name": "Theo Diallo",
+    "ovr": 75,
+    "age": 28
+   },
+   {
+    "name": "Marcus Lee",
+    "ovr": 72,
+    "age": 20
+   },
+   {
+    "name": "Sam Banks",
+    "ovr": 67,
+    "age": 21
+   },
+   {
+    "name": "Theo Okafor",
+    "ovr": 65,
+    "age": 33
+   }
+  ],
+  "startOvr": 53,
+  "startRank": 14
+ }
+]

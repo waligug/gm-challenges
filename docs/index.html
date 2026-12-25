@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>GM Challenges</title>
+<meta name="description" content="Rebuild the same Basketball GM team as your friends and compare scores.">
+<meta name="theme-color" content="#0c0f14">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<button id="skip" class="btn" type="button">Skip to content</button>
+<header class="top">
+<a class="brand" href="#/">GM Challenges</a>
+<nav aria-label="Main"><a href="#/scoring">Scoring</a><a href="#/you" id="you-link">You</a></nav>
+</header>
+<main id="main" tabindex="-1"><p class="status busy">Loading challenges</p><noscript>This site needs JavaScript.</noscript></main>
+<footer>Basketball GM uses its own team names, so the Mavericks are the Dallas Snipers. An unofficial fan project, not affiliated with ZenGM or the NBA.</footer>
+<div id="toast" role="status"></div>
+</body>
+</html>
