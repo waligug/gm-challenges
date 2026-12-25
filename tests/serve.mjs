@@ -15,7 +15,7 @@ export const serve = ({ port = 0, real = false } = {}) => new Promise((done) => 
 		if (rel.startsWith("..") || rel.startsWith(sep)) return res.writeHead(403).end();
 		try {
 			const body = await readFile(join(!real && /^(data|leagues)[\\/]/.test(rel) ? FIX : DOCS, rel));
-			res.writeHead(200, { "content-type": TYPES[extname(rel)] ?? "application/octet-stream" }).end(body);
+			res.writeHead(200, { "access-control-allow-origin": "*", "content-type": TYPES[extname(rel)] ?? "application/octet-stream" }).end(body);
 		} catch {
 			res.writeHead(404).end();
 		}
