@@ -38,8 +38,8 @@ const baseInfo = (id, file) => {
 };
 const SRID = { GS: "GSW", NYC: "NYK", SA: "SAS", BKN: "BRK", NOL: "NOP" };
 const NOTES = {
-	"luka-dal": "Anthony Davis and Kyrie Irving both have expiring contracts in the game. Re-sign them right after the draft or lose them.",
-	"nets-bkn": "The game doesn't store old pick trades, so we moved Brooklyn's 2014, 2016 and 2017 first-rounders to Boston by hand. The 2017 one was really a swap.",
+	"luka-dal": "Anthony Davis and Kyrie Irving have expiring contracts, so re-sign them right after the draft.",
+	"nets-bkn": "The 2014, 2016 and 2017 first-round picks were moved to Boston by hand because the game does not store old pick trades.",
 };
 const add = (s, baseId, tid) => {
 	const file = `leagues/${s.id}.json.gz`, info = baseInfo(baseId, file), d = load(baseId), t = info.teams.find((x) => x.tid === tid);
@@ -48,7 +48,7 @@ const add = (s, baseId, tid) => {
 	fs.writeFileSync(`${docs}/${file}`, gz);
 	const stars = d.players.filter((p) => p.tid === tid).map((p) => ({ name: `${p.firstName} ${p.lastName}`, ovr: p.ratings.at(-1).ovr, age: d.gameAttributes.season - p.born.year })).sort((a, b) => b.ovr - a.ovr).slice(0, 5);
 	out.push({ id: s.id, title: s.title, year: info.firstSeason - (info.firstSeason > info.startingSeason ? 1 : 0), era: s.era, team: t.name, abbrev: t.abbrev, tid, colors: t.colors, baseId, file,
-		startingSeason: info.startingSeason, firstSeason: info.firstSeason, seasons: SEASONS, startLabel: info.startLabel, tagline: s.tagline, story: s.story, stars, startOvr: t.startOvr, startRank: t.startRank, ...(NOTES[s.id] && { note: NOTES[s.id] }) });
+		startingSeason: info.startingSeason, firstSeason: info.firstSeason, seasons: SEASONS, startLabel: info.startLabel, tagline: s.tagline, stars, startOvr: t.startOvr, startRank: t.startRank, ...(NOTES[s.id] && { note: NOTES[s.id] }) });
 	return gz.length;
 };
 let bytes = 0;
