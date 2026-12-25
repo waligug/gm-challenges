@@ -4,12 +4,12 @@ import { DEFAULT_RULES, RULE_KEYS } from "./lib/league.js";
 export const DIFFICULTIES = [["Easy", -0.25], ["Normal", 0], ["Hard", 0.25], ["Insane", 1]];
 export const CAPS = [["Soft cap", "soft"], ["Hard cap", "hard"], ["No cap", "none"]];
 export const RESTRICTIONS = [
-	["challengeNoDraftPicks", "No draft picks", "You aren't given any picks, but you can trade for them."],
+	["challengeNoDraftPicks", "No draft picks", "You can still trade for picks."],
 	["challengeNoFreeAgents", "No free agents", "Minimum contracts are still allowed."],
 	["challengeNoTrades", "No trades", ""],
 	["challengeNoRatings", "Player ratings hidden", ""],
-	["challengeLoseBestPlayer", "Lose your best player every year", "He's gone after each season's playoffs."],
-	["challengeFiredLuxuryTax", "Fired if you pay the luxury tax", "Has no effect with a hard cap."],
+	["challengeLoseBestPlayer", "Lose your best player every year", "After the playoffs"],
+	["challengeFiredLuxuryTax", "Fired if you pay the luxury tax", "Only with a soft cap."],
 	["challengeFiredMissPlayoffs", "Fired if you miss the playoffs", ""],
 ];
 export const specialRules = (rules) => [
@@ -50,7 +50,7 @@ const hash = (str) => {
 };
 
 const bad = (what) => {
-	throw new Error(`This challenge can't be opened: ${what}.`);
+	throw new Error(`Invalid challenge: ${what}.`);
 };
 
 // Takes anything, returns a clean definition or throws. def: { base, tid, seasons, rules, deadline, title, story }

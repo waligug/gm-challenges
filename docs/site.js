@@ -27,8 +27,8 @@ export const loadData = async () => {
 		if (!res.ok) throw new Error(`${name} ${res.status}`);
 		return res.json();
 	};
-	const [scenarios, bases, par] = await Promise.all([get("scenarios"), get("bases"), get("par").catch(() => null)]);
-	Object.assign(site, { scenarios, bases, par: par?.scoreVersion === SCORE_VERSION ? par.par : null });
+	const [scenarios, bases, par, photos] = await Promise.all([get("scenarios"), get("bases"), get("par").catch(() => null), get("photos").catch(() => null)]);
+	Object.assign(site, { scenarios, bases, photos, par: par?.scoreVersion === SCORE_VERSION ? par.par : null });
 };
 
 export const fromDef = (def) => challengeFromDef(def, site.bases);
@@ -36,6 +36,7 @@ export const customChallenges = () => store.customs(site.bases).map(fromDef);
 export const find = (id) => site.scenarios.find((c) => c.id === id) ?? customChallenges().find((c) => c.id === id) ?? null;
 export const context = () => ({ bases: site.bases, find, fromDef });
 export const parFor = (c, seasons = c.seasons) => site.par?.[c.baseId]?.[c.tid]?.[seasons - 1] ?? null;
+export const averageLabel = (c) => c.custom && packDef(c.def).r ? "Computer's average, standard rules" : "Computer's average";
 export const teamCount = (c) => site.bases[c.baseId]?.teams.length ?? 30;
 
 // ---- links
@@ -54,7 +55,7 @@ export const toast = (text) => {
 	toastBox().textContent = text;
 	toastBox().classList.add("on");
 	clearTimeout(timer);
-	timer = setTimeout(() => toastBox().classList.remove("on"), 3500);
+	timer = setTimeout(() => { toastBox().classList.remove("on"); toastBox().textContent = ""; }, 3500);
 };
 // make() must be called straight from the click, or Safari refuses the clipboard
 export const copyButton = (label, make, done = "Link copied", cls = "btn") => {
@@ -103,7 +104,7 @@ export const runJob = async (message, onStatus, signal, next) => {
 		};
 		worker.onerror = (e) => {
 			e.preventDefault();
-			reject(new Error("Couldn't read the league. Try another export or update your browser."));
+			reject(new Error("Try a new league export."));
 		};
 		worker.postMessage(job);
 	});

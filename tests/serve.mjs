@@ -6,7 +6,7 @@ import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const DOCS = fileURLToPath(new URL("../docs", import.meta.url)), FIX = fileURLToPath(new URL("fixtures", import.meta.url));
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".gz": "application/gzip" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".gz": "application/gzip", ".jpg": "image/jpeg" };
 export const serve = ({ port = 0, real = false } = {}) => new Promise((done) => {
 	const server = createServer(async (req, res) => {
 		const path = decodeURIComponent(new URL(req.url, "http://x").pathname);
@@ -17,6 +17,7 @@ export const serve = ({ port = 0, real = false } = {}) => new Promise((done) => 
 			const body = await readFile(join(!real && /^(data|leagues)[\\/]/.test(rel) ? FIX : DOCS, rel));
 			res.writeHead(200, { "access-control-allow-origin": "*", "content-type": TYPES[extname(rel)] ?? "application/octet-stream" }).end(body);
 		} catch {
+			if (rel === normalize("data/photos.json")) return res.writeHead(200, { "content-type": "application/json" }).end("{}");
 			res.writeHead(404).end();
 		}
 	});

@@ -21,7 +21,7 @@ const saveOptions = (c, a) => {
 		try {
 			if (kind === "official" && !store.me.name) store.setName(name.value);
 			const rec = kind === "official" ? store.saveOfficial(c, a) : store.savePractice(c, a);
-			site.flash = a.warnings.join(" ");
+			site.flash = a.warnings;
 			dialog.close();
 			location.hash = kind === "official" ? `#/result/${c.id}/${rec.pid}` : `#/practice/${c.id}/${rec.at}`;
 		} catch (e) {
@@ -30,9 +30,9 @@ const saveOptions = (c, a) => {
 		}
 	};
 	return h("form", { onsubmit: (e) => { e.preventDefault(); if (official) save("official"); } },
-		locked && h("p", null, "Your official score is in."),
-		official && h("p", null, h("b", null, "Official"), " locks your score and reveals other GMs’ scores."),
-		h("p", null, h("b", null, "Practice"), " stays private. You can try again."),
+		locked && h("p", null, "Official score saved"),
+		official && h("p", null, h("b", null, "Official"), " · One try, can't be changed"),
+		h("p", null, h("b", null, "Practice"), " · Private, unlimited tries"),
 		official && !store.me.name && h("div", { class: "field" }, h("label", { for: name.id }, "Leaderboard name"), name),
 		h("div", { class: "actions" },
 			official && h("button", { class: "btn primary" }, "Save official score"),
@@ -56,13 +56,13 @@ const review = (c, a) => {
 		body.append(h("h3", { class: "sofar" }, played ? `${played} of ${plural(c.seasons, "season")} complete` : "No finished season yet"),
 			h("p", null, `Upload again after the ${lastSeason(c)} playoffs.`));
 		if (!played) return;
-		body.append(h("p", null, "Score if you stopped here"));
+		body.append(h("p", null, "Current score"));
 	}
 	// Apply the same field and range checks used for incoming result links before rendering.
 	const span = a.final ? c : { ...c, seasons: played };
 	const now = Date.now();
 	const r = scored(unpackResult(packResult({ ...a, cid: c.id, pid: store.me.pid, at: now, u: now }), span), span);
-	body.append(scoreBlock(r, parFor(c, span.seasons)));
+	body.append(scoreBlock(r, parFor(c, span.seasons), c));
 	const [bars, ...report] = breakdown(r, c);
 	body.append(bars);
 	if (a.final) body.append(saveOptions(c, a));
@@ -83,7 +83,7 @@ const open = async (file) => {
 	title.textContent = "Upload league";
 	body.replaceChildren();
 	status.className = "status busy";
-	status.textContent = "Reading your league.";
+	status.textContent = "Reading league";
 	dialog.showModal();
 	let c;
 	try {
@@ -94,7 +94,7 @@ const open = async (file) => {
 			} else {
 				c = find(id);
 			}
-			if (!c) throw new Error("No matching challenge. Choose a league exported from a challenge on this site.");
+			if (!c) throw new Error("This league does not match a challenge.");
 			return { job: "score", challenge: c, url: new URL(c.file, ROOT).href };
 		});
 		if (signal.aborted) return;

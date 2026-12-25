@@ -1,10 +1,13 @@
 // The downloadable result picture.
+import { scene } from "./scenes.js";
+import { photo } from "./photos.js";
+import { colors, segments } from "./sheet.js";
 import { MAX } from "./lib/score.js";
-import { fixed, record } from "./dom.js";
+import { fixed } from "./dom.js";
 
 const FONT = 'Arial, sans-serif';
 
-export const resultCard = ({ challenge, result, par, vars, detail }) => new Promise((resolve, reject) => {
+export const resultCard = async ({ challenge, result, par, vars, detail, averageLabel }) => {
 	const c = document.createElement("canvas");
 	c.width = 1200;
 	c.height = 630;
@@ -13,7 +16,7 @@ export const resultCard = ({ challenge, result, par, vars, detail }) => new Prom
 		x.textAlign = align;
 		x.fillStyle = color;
 		do x.font = `${weight} ${size}px ${FONT}`;
-		while (max && x.measureText(t).width > max && (size -= 2) > 22);
+		while (max && x.measureText(t).width > max && (size -= 2) >= 17);
 		if (max && x.measureText(t).width > max) {
 			let cut = [...t];
 			while (cut.length > 1 && x.measureText(`${cut.join("")}…`).width > max) cut.pop();
@@ -32,24 +35,61 @@ export const resultCard = ({ challenge, result, par, vars, detail }) => new Prom
 	rect("#060606", 20, 20, 1160, 65);
 	text("GM CHALLENGES", 44, 66, 39, { weight: "italic 900" });
 	text(challenge.title, 1150, 64, 34, { align: "right", max: 730 });
-	rect(vars.team, 36, 101, 360, 492);
-	rect(vars.team2, 36, 202, 360, 10);
-	rect(vars.team2, 36, 479, 360, 10);
-	text(challenge.abbrev + "  /  " + challenge.year, 216, 170, 42, { ...on, max: 330 });
-	text(fixed(result.total), 216, 366, 152, { ...on, max: 327 });
-	text("Grade " + result.grade, 216, 437, 42, on);
-	text(par === null ? "Out of 100" : "Par " + fixed(par), 216, 555, 36, on);
-	text(result.name === "No name" ? "Practice" : result.name, 424, 161, 60, { max: 720, color: red });
-	text(detail, 424, 207, 26, { max: 730, weight: 400, color: ink });
-	Object.entries(result.categories).forEach(([k, cat], i) => {
-		const y = 233 + i * 59;
-		rect(i % 2 ? "#e8f3ff" : "#c7e4ff", 420, y, 742, 58);
-		text(cat.label, 436, y + 39, 26, { max: 225, color: ink });
-		rect("#fff", 680, y + 18, 321, 23);
-		rect(navy, 680, y + 18, 321 * cat.points / MAX[k], 23);
-		text(`${fixed(cat.points)} / ${cat.max}`, 1148, y + 39, 26, { align: "right", color: ink });
+	const p = photo(challenge);
+	const image = new Image();
+	if (p) {
+		image.src = p.file;
+		try { await image.decode(); } catch { /* Use the scene below. */ }
+	}
+	const hasPhoto = p && image.naturalWidth > 0;
+	const left = 36, top = 101, width = 360, height = 228;
+	rect(vars.team, left, top, width, 492);
+	if (!hasPhoto) {
+		const drawing = scene(challenge, { size: "card" });
+		drawing.setAttribute("width", "480");
+		drawing.setAttribute("height", "300");
+		image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(drawing));
+		await image.decode();
+	}
+	const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+	const w = width / scale, h = height / scale;
+	x.drawImage(image, (image.naturalWidth - w) * (p?.x ?? 50) / 100, (image.naturalHeight - h) * (p?.y ?? 50) / 100, w, h, left, top, width, height);
+	rect(vars.team2, left, top + height, width, 4);
+	text(fixed(result.total), 216, 422, 104, { ...on, max: 330 });
+	text("Grade " + result.grade, 216, 469, 34, on);
+	if (par !== null) {
+		text(averageLabel, 216, 513, 24, { ...on, max: 335 });
+		text(fixed(par), 216, 548, 32, on);
+	}
+	if (hasPhoto) text(p.credit + " · " + p.license, 216, 580, 18, { ...on, max: 338 });
+	text(result.name === "No name" ? "Practice" : result.name, 420, 149, 54, { max: 730, color: red });
+	text(detail, 420, 185, 25, { max: 730, weight: 400, color: ink });
+	const entries = Object.entries(result.categories);
+	rect("#d4e1ef", 420, 202, 742, 22);
+	let offset = 420;
+	for (const {color, points} of segments(result)) {
+		rect(color, offset, 202, points * 7.42, 22);
+		offset += points * 7.42;
+	}
+	if (par !== null) {
+		rect("#fff", 416 + par * 7.42, 198, 8, 30);
+		rect(ink, 418 + par * 7.42, 196, 4, 34);
+	}
+	const row = (y, label, earned, max, color = "#fff") => {
+		text(label, 434, y, 23, { color, max: 230 });
+		text(earned, 1032, y, 23, { align: "right", color });
+		text(max, 1146, y, 23, { align: "right", color });
+	};
+	rect(ink, 420, 237, 742, 43);
+	row(267, "Category", "Earned", "Max");
+	entries.forEach(([k, cat], i) => {
+		const y = 280 + i * 52;
+		rect(i % 2 ? "#e8f3ff" : "#c7e4ff", 420, y, 742, 52);
+		row(y + 34, cat.label, fixed(cat.points), MAX[k], ink);
+		rect("#fff", 680, y + 20, 262, 12);
+		rect(colors[k], 680, y + 20, 262 * cat.points / MAX[k], 12);
 	});
-	const best = [...result.run.seasons].sort((a, b) => b.won - a.won)[0];
-	if (best) text(`Best season: ${record(best)} in ${best.season}`, 424, 577, 27, { color: navy });
-	c.toBlob((b) => (b ? resolve(b) : reject(new Error("The image couldn't be made."))), "image/png");
-});
+	rect(navy, 420, 540, 742, 53);
+	row(575, "Total", fixed(result.total), 100);
+	return new Promise((resolve, reject) => c.toBlob((b) => b ? resolve(b) : reject(new Error("Image unavailable")), "image/png"));
+};

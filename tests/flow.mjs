@@ -4,13 +4,32 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { copied, fixture, fiveGMs, go, playCustom, run, seedFriend, splitSeries, upload } from "./browser.mjs";
 
+const checkSheet = async (root, totals) => {
+	assert.deepEqual(await root.locator(".points .limit").allTextContents(), ["30","35","15","10","10","100"]);
+	assert.equal(await root.locator(".points .track").count(), totals.length * 5);
+	const bars = await root.locator(".stack").evaluateAll(bars => bars.map(bar => {
+		const width = bar.getBoundingClientRect().width;
+		const mark = bar.querySelector("i");
+		const fill = [...bar.querySelectorAll("span")].reduce((sum,s) => sum + s.getBoundingClientRect().width, 0);
+		return [100 * fill / width, Number(mark.style.getPropertyValue("--mark"))];
+	}));
+	assert.equal(bars.length, totals.length);
+	for (const [i, [fill, mark]] of bars.entries()) {
+		assert.ok(Math.abs(fill - totals[i]) < 0.1);
+		assert.equal(mark, 43.2);
+	}
+};
+
 await run({}, async ({ open, url }) => {
 	const bobLink = await seedFriend(open, "bad.json", "Bob");
 	const solo = await open({width:390, height:844});
 	await upload(solo, "good.json", {name:"Ann"});
 	await solo.locator(".report .seasons").waitFor();
-	assert.equal(await solo.locator(".report .bars li:visible").count(), 5);
-	assert.equal(await solo.locator(".box, .share input").count(), 0);
+	assert.equal(await solo.locator(".report .points .category:visible").count(), 5);
+	assert.equal(await solo.locator(".proof,.box, .share input").count(), 0);
+	await checkSheet(solo.locator(".report .sheet"), [64.7]);
+	await go(solo, "#/scoring");
+	await checkSheet(solo.locator(".sheet"), [64.7]);
 	await go(solo, "#/standings");
 	assert.equal(await solo.locator(".totals tbody tr").count(), 1);
 	assert.equal(await solo.locator(".totals tbody td").nth(2).innerText(), "0");
@@ -48,7 +67,13 @@ await run({}, async ({ open, url }) => {
 
 	// a friend's link hides the score
 	await page.goto(bobLink);
-	await page.getByText("Bob finished. Play your run to unlock the score.").waitFor();
+	await page.getByText(/Bob finished.*Scores are hidden/).waitFor();
+	await page.reload();
+	await page.locator(".feature .notice").waitFor();
+	await go(page, "#/");
+	assert.match(await page.locator(".feature").innerText(), /Waiting for your score/i);
+	await go(page, "#/challenge/fix-luka");
+	assert.match(await page.locator(".feature .notice").innerText(), /Bob finished/);
 	const bobScore = await page.evaluate(async () => {
 		const [{ store, find }, { scored }] = await Promise.all([import("./site.js"), import("./store.js")]);
 		const s = JSON.parse(localStorage["gm-challenges"]), r = Object.values(s.results["fix-luka"])[0];
@@ -59,7 +84,7 @@ await run({}, async ({ open, url }) => {
 	assert.ok(!(await main()).includes(bobScore), "score leaked on the challenge page");
 	for (const h of [`#/result/fix-luka/${bob}`, `#/compare/fix-luka/${bob}/${bob}`]) {
 		await go(page, h);
-		assert.match(await main(), /Play your run to unlock/);
+		assert.match(await main(), /Scores are hidden/);
 		assert.ok(!(await main()).includes(bobScore));
 	}
 
@@ -110,14 +135,16 @@ await run({}, async ({ open, url }) => {
 	}, bytes);
 	await page.locator("main").dispatchEvent("drop", { dataTransfer: dt });
 	await page.getByLabel("Leaderboard name").fill("Ann");
-	assert.equal(await page.locator("dialog .bars li:visible").count(), 5);
+	await page.getByText(/One try, can't be changed/).waitFor();
+	await checkSheet(page.locator("dialog .sheet"), [64.7]);
 	assert.equal(await page.locator("dialog .proof").getAttribute("title"), "390 of 390 players match.");
 	await page.getByRole("button",{name:"Save official score"}).click();
 	await page.locator(".verdict").waitFor();
 	assert.match(await main(), /Ann wins by 48.7/);
 	assert.match(await main(), /Biggest gap: Playoffs & titles, 17.9/);
 	assert.equal(await page.locator(".matchups").count(), 0);
-	assert.equal(await page.locator(".total").count(), 0);
+	assert.equal(await page.locator(".box .total .gap").innerText(), "+48.7");
+	await checkSheet(page.locator(".scores"), [64.7,16]);
 	assert.equal(await page.locator(".verdict .share").count(), 1);
 	assert.match(await page.locator(".box tr").filter({has:page.getByText("Record",{exact:true})}).locator(".gap").innerText(), /^\+\d+ wins$/);
 	assert.equal(await page.locator(".finish .gap").first().innerText(), "");
@@ -135,14 +162,14 @@ await run({}, async ({ open, url }) => {
 	assert.equal(await page.locator(".box tr").filter({hasText:"Future"}).locator(".best").count(), 0);
 	assert.equal(await page.getByRole("radio").count(), 0);
 	assert.equal(await page.locator(".box thead a").count(), 2);
-	await page.getByLabel("Include leaderboard").check();
-	const board = await copied(page, "Share result");
+	assert.equal(await page.locator(".share input").count(),0);
 	await upload(page, "bad.json", {practice:true});
 	await page.getByRole("heading", { name: "Practice run" }).waitFor();
 
 	await splitSeries(page);
 	await go(page, "#/standings");
 	assert.equal(await page.locator(".series").innerText(), "Tied 1-1");
+	assert.match(await page.locator(".inner aside .leaders a").getAttribute("href"), /^#\/compare\//);
 	assert.equal(await page.locator(".totals tbody tr").count(), 2);
 	await page.locator(".match a").last().click();
 	await page.getByRole("heading", { name:"Head-to-head" }).waitFor();
@@ -164,8 +191,10 @@ await run({}, async ({ open, url }) => {
 	assert.equal(await page.locator(".match .play").count(), 1);
 	await go(page, "#/challenge/fix-luka");
 	assert.equal(await page.locator(".box .total .best").count(), 0);
+	await page.getByLabel("Include everyone's scores").check();
+	const board = await copied(page, "Share result");
 	await page.getByRole("link", {name:"vs Sam"}).click();
-	await page.getByText("Tie game").waitFor();
+	await page.getByRole("heading", {name:"Tie", exact:true}).waitFor();
 	assert.equal(await page.locator(".box .best").count(), 0);
 	assert.equal(await page.locator(".gap").first().innerText(), "0.0");
 	assert.equal(await page.locator(".years").isVisible(), false);
@@ -177,7 +206,7 @@ await run({}, async ({ open, url }) => {
 		await cat.goto(l);
 		await cat.locator(".notice").waitFor();
 	}
-	assert.deepEqual(await cat.locator(".names li").allInnerTexts().then((x) => x.map((t) => t.split("\n")[0])), ["Ann", "Bob"]);
+	assert.match(await cat.locator(".feature .notice").innerText(), /Ann, Bob, and Sam finished/);
 
 	// custom challenge, with hostile text
 	await page.setViewportSize({ width:1280, height:850 });
@@ -193,7 +222,12 @@ await run({}, async ({ open, url }) => {
 	await page.getByLabel("Deadline (optional)").fill("2027-03-01");
 	await page.getByRole("button", { name: "Create challenge" }).click();
 	await page.locator(".challenge h1").waitFor();
-	const link = await copied(page, "Invite");
+	const link = await copied(page, "Copy invite link");
+	await page.getByText("Invite link copied").waitFor();
+	await page.locator("#toast").waitFor({state:"hidden"});
+	assert.equal(await page.locator("#toast").textContent(), "");
+	assert.equal(await page.locator(".story .steps li").count(),3);
+	assert.match(await page.locator(".challenge aside").innerText(), /Computer's average, standard rules/);
 	assert.equal(link, page.url());
 	await cat.goto(link);
 	await cat.locator(".challenge h1").waitFor();
@@ -235,7 +269,7 @@ await run({}, async ({ open, url }) => {
 	await go(page, "#/you");
 	const code = await copied(page, "Copy backup code");
 	await go(cat, "#/you");
-	await cat.getByLabel(/Have a code/).fill(code);
+	await cat.getByLabel("Backup code",{exact:true}).fill(code);
 	await cat.getByRole("button", { name: "Restore" }).click();
 	await cat.getByRole("link", { name: "Ann" }).waitFor();
 	await go(cat, "#/challenge/fix-luka");

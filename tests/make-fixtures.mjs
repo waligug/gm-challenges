@@ -31,18 +31,18 @@ const bases = {
 	"fix-2025": baseInfo(A, "2025, before the draft", "After the 2025 season, before the draft", 2026, "leagues/fix-luka.json.gz"),
 	"fix-2011": baseInfo(B, "2011, preseason", "Before the 2011 season", 2011, "leagues/fix-decision.json.gz"),
 };
-const scenario = (id, title, baseId, abbrev, era, seasons, tagline, story, note) => {
+const scenario = (id, title, baseId, abbrev, era, seasons, tagline, note) => {
 	const data = baseId === "fix-2025" ? A : B, base = bases[baseId], t = base.teams.find((x) => x.abbrev === abbrev);
 	const stars = data.players.filter((p) => p.tid === t.tid).sort((a, b) => b.ratings[0].ovr - a.ratings[0].ovr).slice(0, 4).map((p) => ({ name: `${p.firstName} ${p.lastName}`, ovr: p.ratings[0].ovr, age: base.startingSeason - p.born.year }));
-	return { id, title, year: base.startingSeason, era, team: t.name, abbrev, tid: t.tid, colors: t.colors, baseId, file: `leagues/${id}.json.gz`, startingSeason: base.startingSeason, firstSeason: base.firstSeason, seasons, startLabel: base.startLabel, tagline, story, stars, startOvr: t.startOvr, startRank: t.startRank, ...(note && { note }) };
+	return { id, title, year: base.startingSeason, era, team: t.name, abbrev, tid: t.tid, colors: t.colors, baseId, file: `leagues/${id}.json.gz`, startingSeason: base.startingSeason, firstSeason: base.firstSeason, seasons, startLabel: base.startLabel, tagline, stars, startOvr: t.startOvr, startRank: t.startRank, ...(note && { note }) };
 };
 export const scenarios = [
-	scenario("fix-luka", "Life after Luka", "fix-2025", "DAL", "recent", 5, "Luka is a Laker. You inherit what's left.", "Dallas traded Luka Dončić and got Anthony Davis back. The season fell apart, then the lottery handed over the first pick."),
-	scenario("fix-fox", "Sacramento without Fox", "fix-2025", "SAC", "recent", 3, "The beam went out.", "The Kings are stuck in the middle. Get them out, in either direction."),
-	scenario("fix-brooklyn", "Brooklyn's Big 3 breaks up", "fix-2025", "BKN", "recent", 5, "Harden, Kyrie and Durant all asked out.", "You have role players and draft picks."),
-	scenario("fix-decision", "The Decision", "fix-2011", "CLE", "classic", 5, "He took his talents to South Beach.", "Cleveland went from 61 wins to 19. Start with the wreckage.", "The roster is close to the real one, but not exact."),
-	scenario("fix-heat", "The Heatles", "fix-2011", "MIA", "classic", 10, "Not one, not two, not three...", "They won two titles. Anything less than that is a failure."),
-	scenario("fix-random", "Rock bottom", "fix-2011", "MIN", "random", 5, "The worst team in a league of strangers.", "Every player is made up, so knowing NBA history won't help you."),
+	scenario("fix-luka", "Life after Luka", "fix-2025", "DAL", "recent", 5, "Dallas traded Luka Dončić to the Lakers and holds the first pick in the draft."),
+	scenario("fix-fox", "Sacramento without Fox", "fix-2025", "SAC", "recent", 3, "Sacramento traded De’Aaron Fox to San Antonio."),
+	scenario("fix-brooklyn", "Brooklyn's Big 3 breaks up", "fix-2025", "BKN", "recent", 5, "Brooklyn traded Harden, Irving and Durant for players and draft picks."),
+	scenario("fix-decision", "The Decision", "fix-2011", "CLE", "classic", 5, "Cleveland lost LeBron James after a 61-win season.", "The roster is close to the real one, but not exact."),
+	scenario("fix-heat", "The Heatles", "fix-2011", "MIA", "classic", 10, "Miami signed LeBron James and Chris Bosh to play with Dwyane Wade."),
+	scenario("fix-random", "Rock bottom", "fix-2011", "MIN", "random", 5, "Minnesota has the lowest team rating."),
 ];
 const put = (name, value) => writeFileSync(new URL(name, DIR), value);
 put("data/scenarios.json", JSON.stringify(scenarios, null, 1));

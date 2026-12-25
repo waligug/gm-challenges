@@ -33,6 +33,6 @@ export const decode = async (text, maxBytes = 1_000_000) => {
 		}
 		return JSON.parse(await new Blob(chunks).text());
 	} catch {
-		throw new Error("This link or code is broken or cut off. Ask for a fresh one and copy all of it.");
+		throw new Error("This link or code is invalid or incomplete.");
 	}
 };

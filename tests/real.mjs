@@ -8,10 +8,24 @@ import { go, playCustom, run } from "./browser.mjs";
 await run({ real: true }, async ({ open, url }) => {
 	const page = await open({ width: 390, height: 844 });
 	const list = await page.evaluate(() => fetch("data/scenarios.json").then((r) => r.json()));
+	const security = await page.evaluate(async () => {
+		const { site } = await import("./site.js");
+		const { credit, photo } = await import("./photos.js");
+		const c = site.scenarios[0], saved = site.photos;
+		try {
+			const p = { file: "photos/../file.jpg", license: "CC", credit: "<img onerror=alert(1)>", source: "javascript:alert(1)", licenseUrl: "https://example.org/", x: 999, y: -5 };
+			site.photos = { [c.id]: p };
+			const invalid = photo(c);
+			p.file = "photos/example.jpg";
+			const line = credit(c);
+			return [invalid, photo({...c,custom:true}), line.querySelectorAll("img,a").length, line.querySelector("a").href, line.textContent, photo(c).x, photo(c).y];
+		} finally { site.photos = saved; }
+	});
+	assert.deepEqual(security, [null, null, 1, "https://example.org/", "<img onerror=alert(1)> · CC", 100, 0]);
 	assert.equal(await page.locator(".card, .feature").count(), list.length);
 	await page.screenshot({ path: `${import.meta.dirname}/shots/real-home-phone.png` });
 	assert.equal(await page.locator(".card:visible").count(), 12);
-	assert.match(await page.locator(".handoff").innerText(), /Scroll down for it/);
+	assert.match(await page.locator(".handoff").innerText(), /scroll down/);
 	for (const [term, text] of [["mavs","Life after Luka"],["doncic","Luka's Lakers"],["greek freak","Giannis"],["luka trade","Life after Luka"]]) {
 		await page.getByLabel("Search challenges").fill(term);
 		assert.ok((await page.locator(".headline").first().innerText()).includes(text),term);
@@ -21,6 +35,7 @@ await run({ real: true }, async ({ open, url }) => {
 	await page.getByLabel("Search challenges").fill("");
 	await page.getByRole("button", {name:"Show all 40"}).click();
 	assert.equal(await page.locator(".card:visible").count(), 39);
+	assert.equal(await page.locator(".card .thumbnail :is(svg,img):visible").count(),39);
 	for (const c of list) {
 		await go(page, `#/challenge/${c.id}`);
 		assert.equal(await page.locator("h1").innerText(), c.title);
@@ -28,6 +43,8 @@ await run({ real: true }, async ({ open, url }) => {
 		assert.equal(await play.getAttribute("target"), "_blank");
 		assert.equal(await play.getAttribute("href"), "https://play.basketball-gm.com/new_league#url=" + encodeURIComponent(url + c.file));
 		const text = await page.locator("main").innerText();
+		if(c.note) assert.ok(text.includes(c.note),c.id);
+		assert.equal(await page.locator(".story .steps li").count(),3);
 		assert.ok(!/undefined|NaN|\[object/.test(text), c.id);
 		assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${c.id} overflows`);
 		assert.equal((await fetch(url + c.file, { method: "HEAD" })).status, 200, c.file);

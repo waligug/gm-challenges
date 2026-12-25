@@ -18,8 +18,7 @@
   "firstSeason": 2026,
   "seasons": 5,
   "startLabel": "After the 2025 season, before the draft",
-  "tagline": "Luka is a Laker. You inherit what's left.",
-  "story": "Dallas traded Luka Dončić and got Anthony Davis back. The season fell apart, then the lottery handed over the first pick.",
+  "tagline": "Dallas traded Luka Dončić to the Lakers and holds the first pick in the draft.",
   "stars": [
    {
     "name": "Andre Okafor",
@@ -64,8 +63,7 @@
   "firstSeason": 2026,
   "seasons": 3,
   "startLabel": "After the 2025 season, before the draft",
-  "tagline": "The beam went out.",
-  "story": "The Kings are stuck in the middle. Get them out, in either direction.",
+  "tagline": "Sacramento traded De’Aaron Fox to San Antonio.",
   "stars": [
    {
     "name": "Andre Lee",
@@ -110,8 +108,7 @@
   "firstSeason": 2026,
   "seasons": 5,
   "startLabel": "After the 2025 season, before the draft",
-  "tagline": "Harden, Kyrie and Durant all asked out.",
-  "story": "You have role players and draft picks.",
+  "tagline": "Brooklyn traded Harden, Irving and Durant for players and draft picks.",
   "stars": [
    {
     "name": "Sam Lee",
@@ -156,8 +153,7 @@
   "firstSeason": 2011,
   "seasons": 5,
   "startLabel": "Before the 2011 season",
-  "tagline": "He took his talents to South Beach.",
-  "story": "Cleveland went from 61 wins to 19. Start with the wreckage.",
+  "tagline": "Cleveland lost LeBron James after a 61-win season.",
   "stars": [
    {
     "name": "Theo Marsh",
@@ -203,8 +199,7 @@
   "firstSeason": 2011,
   "seasons": 10,
   "startLabel": "Before the 2011 season",
-  "tagline": "Not one, not two, not three...",
-  "story": "They won two titles. Anything less than that is a failure.",
+  "tagline": "Miami signed LeBron James and Chris Bosh to play with Dwyane Wade.",
   "stars": [
    {
     "name": "Marcus Ortiz",
@@ -249,8 +244,7 @@
   "firstSeason": 2011,
   "seasons": 5,
   "startLabel": "Before the 2011 season",
-  "tagline": "The worst team in a league of strangers.",
-  "story": "Every player is made up, so knowing NBA history won't help you.",
+  "tagline": "Minnesota has the lowest team rating.",
   "stars": [
    {
     "name": "Theo Diallo",

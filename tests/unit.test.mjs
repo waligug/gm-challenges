@@ -32,8 +32,8 @@ test("link text round trip, and broken links fail cleanly", async () => {
 	const t = await encode(v);
 	assert.match(t, /^[\w-]+$/);
 	assert.deepEqual(await decode(t), v);
-	for (const x of ["", undefined, "%%%", t.slice(0, -6), "AAAA"]) await assert.rejects(decode(x), /broken or cut off/);
-	await assert.rejects(decode(await encode("a".repeat(5e6))), /broken/, "refuses to unpack something huge");
+	for (const x of ["", undefined, "%%%", t.slice(0, -6), "AAAA"]) await assert.rejects(decode(x), /invalid or incomplete/);
+	await assert.rejects(decode(await encode("a".repeat(5e6))), /invalid/, "refuses to unpack something huge");
 });
 test("results survive a link with the same score, and links stay short", async () => {
 	const a = player("Ann"), rec = a.saveOfficial(luka, good);

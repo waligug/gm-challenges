@@ -1,5 +1,6 @@
 // node tests/shots.mjs   Screenshots of every screen into tests/shots, and a check for sideways overflow.
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { fiveGMs, go, run, seedFriend, splitSeries, upload } from "./browser.mjs";
 
 const DIR = new URL("shots/", import.meta.url);
@@ -10,17 +11,51 @@ await run({ real: true }, async ({open}) => {
 	await Promise.all([1280,390].map(async width => {
 		const page = await open({width, height:850});
 		const shot = async (name) => {
+			await page.locator("main img:visible").evaluateAll(images => Promise.all(images.map(i=>{ i.loading="eager"; return i.decode(); })));
 			if (await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth)) throw Error(name);
 			await page.screenshot({path:path(name+"-"+width+".png"), fullPage:name !== "catalog"});
 		};
 		if (await page.locator(".card:visible").count() !== 12) throw Error("Uncollapsed catalog");
 		await shot("catalog");
 		await shot("catalog-full");
+		await page.getByRole("button", {name:"Show all 40"}).click();
+		await shot("catalog-all");
 		await page.getByLabel("Search challenges").fill("Chicago");
 		await shot("search");
 		await page.getByLabel("Search challenges").fill("");
+		await go(page,"#/credits");
+		await shot("credits");
+		const photoCount = await page.locator(".credits li").count();
+		if (photoCount) {
+			await page.evaluate(async () => {
+				const { site } = await import("./site.js");
+				const { photo, picture } = await import("./photos.js");
+				const { h } = await import("./dom.js");
+				const photos = site.scenarios.filter(photo).map(c => {
+					const img = picture(c, "header");
+					return h("div", { class: "summary" }, h("div", { class: "band" }, img), c.id);
+				});
+				const grid = h("div", {id:"crops"}, photos);
+				grid.style.display = "grid";
+				grid.style.gridTemplateColumns = innerWidth > 740 ? "repeat(3, minmax(0,1fr))" : "auto";
+				grid.style.gap = "6px";
+				for (const item of photos) {
+					item.style.display = "block";
+					item.style.fontSize = "12px";
+				}
+				document.querySelector("main").replaceChildren(grid);
+			});
+			await shot("comparison-crops");
+		}
 		await go(page,"#/challenge/luka-dal");
 		await shot("dallas");
+		await go(page,"#/make");
+		await page.locator(".roster").waitFor();
+		await shot("create");
+		await page.getByLabel("Salary cap").selectOption("hard");
+		await page.getByRole("button", { name: "Create challenge" }).click();
+		await page.locator(".challenge .roster").waitFor();
+		await shot("custom-start");
 		await go(page,"#/");
 		await page.locator(".feature .play").evaluate(a=>a.addEventListener("click",e=>e.preventDefault()));
 		await page.locator(".feature .play").click();
@@ -39,9 +74,32 @@ await run({ real: true }, async ({open}) => {
 					const column = h("div", {class: home ? "center" : "story"}, group.map(c => feature(c, home)));
 					document.querySelector("main").replaceChildren(h("div", {class: home ? "home" : "challenge"}, column));
 				}, {home, start});
-				if (await page.locator(stack + " svg.scene").count() !== 10 || await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth)) throw Error("Scene layout " + start);
+				if (await page.locator(stack + " :is(svg.scene,img.news-photo)").count() !== 10 || await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth)) throw Error("Scene layout " + start);
+				await page.locator(stack + " img").evaluateAll(images => Promise.all(images.map(i=>i.decode())));
 				await page.locator(stack).screenshot({path:path(start + "-" + (home ? "features" : "headers") + width + ".png")});
 			}
+		}
+		const file = fileURLToPath(new URL("../../livetest/live-luka-dal.json.gz",import.meta.url));
+		if (existsSync(file)) {
+			await page.reload();
+			await page.locator("#league-file").setInputFiles(file);
+			await page.getByLabel("Leaderboard name").fill("Ann");
+			await page.getByRole("button", {name:"Save official score"}).click();
+			await page.locator(".report .sheet").waitFor();
+			await shot("live-result");
+			if (width === 1280) {
+				const dl = page.waitForEvent("download");
+				await page.getByRole("button", { name: "Download image" }).click();
+				await (await dl).saveAs(decodeURI(path("live-card.png")));
+			}
+			await page.evaluate(async () => {
+				const { store, find, context } = await import("./site.js");
+				const c = find("luka-dal"), r = store.mine(c.id);
+				store.importBundle(store.bundle(c,[{...r,pid:"p123456789abc",name:"Sam"}]),context());
+			});
+			await page.reload();
+			await page.locator(".verdict").waitFor();
+			await shot("live-duel");
 		}
 	}));
 });
@@ -64,6 +122,8 @@ await run({}, async ({ open, problems }) => {
 		await upload(solo, "good.json", {name:"Ann"});
 		await solo.locator(".report .seasons").waitFor();
 		await solo.screenshot({path:path("solo-"+label+".png"), fullPage:true});
+		await go(solo,"#/");
+		await solo.screenshot({path:path("after-one-"+label+".png"), fullPage:true});
 		await go(solo,"#/standings");
 		await solo.screenshot({path:path("solo-standings-"+label+".png"),fullPage:true});
 		await solo.goto(links[0]);
@@ -91,6 +151,9 @@ await run({}, async ({ open, problems }) => {
 			await page.locator(".notice").waitFor();
 		}
 		await shot("challenge-locked");
+		await go(page,"#/");
+		await shot("waiting");
+		await go(page,"#/challenge/fix-luka");
 		await upload(page, "notleague.json");
 		await page.locator("dialog .error").waitFor();
 		await shot("invalid");
@@ -141,8 +204,8 @@ await run({}, async ({ open, problems }) => {
 		await page.getByText("More options").click();
 		await page.getByLabel("Lose your best player every year").check();
 		await page.getByLabel("Fired if you miss the playoffs").check();
-		await page.getByLabel("Title (optional)").fill("Hawks with nothing left to lose and a long title");
-		await page.getByLabel("Story (optional)").fill("We each get one try.\n\nLoser buys dinner.");
+		await page.getByLabel("Title (optional)").fill("Atlanta Hawks with two roster restrictions");
+		await page.getByLabel("Story (optional)").fill("Use the original draft class.");
 		await page.getByLabel("Deadline (optional)").fill("2027-03-01");
 		await shot("options");
 		await page.getByRole("button", { name: "Create challenge" }).click();

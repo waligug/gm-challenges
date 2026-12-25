@@ -2,8 +2,10 @@ import { h } from "./dom.js";
 import { packDef } from "./challenge.js";
 import { ROOT, GAME, challengeLink, copyButton, markStarted, runJob, saveBlob, slug, toast } from "./site.js";
 
-export const handoff = () => "In the game, when it says Done!, press Create league." + (matchMedia("(max-width:740px)").matches ? " Scroll down for it." : "");
-export const invite = (c, cls = "textbtn") => copyButton("Invite", () => challengeLink(c), "Invite link copied", cls);
+export const handoff = () => matchMedia("(max-width:740px)").matches
+	? "After Done!, scroll down and press Create league."
+	: "When the game says Done!, press Create league.";
+export const invite = (c, cls = "textbtn", label = "Invite") => copyButton(label, () => challengeLink(c), "Invite link copied", cls);
 const gameUrl = (url) => GAME + "/new_league#url=" + encodeURIComponent(url);
 const build = (c, signal) => runJob({
 	job: "build", url: new URL(c.file, ROOT).href, challenge: c, def: packDef(c.def),
@@ -24,7 +26,7 @@ const dataUrl = (blob) => new Promise((resolve, reject) => {
 const launchCustom = async (c, button) => {
 	// Open while the click still has user activation. The game never gets an opener.
 	const tab = window.open("about:blank", "_blank");
-	if (!tab) return toast("Allow pop-ups for Play, or download the league from the challenge page.");
+	if (!tab) return toast("Allow pop-ups to open the game.");
 	tab.opener = null;
 	const doc = tab.document;
 	doc.title = "Loading your league";
@@ -36,7 +38,7 @@ const launchCustom = async (c, button) => {
 		tab.location.replace(url);
 		launched(c);
 	} catch (e) {
-		if (!tab.closed) doc.body.replaceChildren(h("p", null, e.message), h("p", null, "Close this tab and try the download on the challenge page."));
+		if (!tab.closed) doc.body.replaceChildren(h("p", null, e.message), h("p", null, "Download the file from the challenge page."));
 		toast(e.message);
 	} finally {
 		button.disabled = false;
@@ -65,7 +67,7 @@ export const fallback = (c, signal) => {
 			button.disabled = false;
 		}
 	} }, "Download league file");
-	return h("details", { class: "fallback" }, h("summary", null, "Trouble opening the game?"),
+	return h("details", { class: "fallback" }, h("summary", null, "Manual setup"),
 		h("div", { class: "actions" }, button, h("a", { href: GAME + "/new_league", target: "_blank", rel: "noopener" }, "Open Basketball GM")),
 		h("p", null, "Under Customize, choose Upload league file."));
 };

@@ -9,7 +9,7 @@ const DAY = 864e5;
 const PID = /^p[0-9a-z]{12,24}$/;
 const newPid = () => `p${[...crypto.getRandomValues(new Uint8Array(16))].map((b) => (b % 36).toString(36)).join("")}`;
 const invalid = () => {
-	throw new Error("One of these results has numbers that don't make sense, so it wasn't added.");
+	throw new Error("A result has invalid scores.");
 };
 const num = (x, min, max, int = true) => (typeof x === "number" && x >= min && x <= max && (!int || Number.isInteger(x)) ? x : invalid());
 const ROW = ["won", "lost", "tied", "otl", "playoffRoundsWon", "numPlayoffRounds", "revenue", "expense", "leagueAvgRevenue", "salaryCap", "ovrStart", "ovrEnd"];
@@ -79,7 +79,7 @@ export class Store {
 		try {
 			this.storage.setItem(KEY, JSON.stringify(s));
 		} catch {
-			throw new Error("This browser wouldn't save. Check that storage isn't full or blocked by private browsing.");
+			throw new Error("This browser could not save your changes.");
 		}
 		return out;
 	}
@@ -122,7 +122,7 @@ export class Store {
 		const rec = this.#build(challenge, analysed, now);
 		this.update((s) => {
 			const c = (s.results[challenge.id] ??= {});
-			if (c[rec.pid]) throw new Error("Your official result for this challenge is already in, and it can't be replaced.");
+			if (c[rec.pid]) throw new Error("Your official result can't be replaced.");
 			delete s.started[challenge.id];
 			c[rec.pid] = rec;
 		});
