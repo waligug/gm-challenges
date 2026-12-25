@@ -1,69 +1,38 @@
-import { CAPS, DIFFICULTIES, RESTRICTIONS, lastSeason, packDef } from "./challenge.js";
+import { CAPS, DIFFICULTIES, RESTRICTIONS, lastSeason } from "./challenge.js";
 import { DEFAULT_RULES } from "./lib/league.js";
 import { scored } from "./store.js";
 import { fixed, h, ordinal, plural } from "./dom.js";
-import { ROOT, GAME, challengeHash, challengeLink, copyButton, markStarted, parFor, runJob, saveBlob, slug, started, store, teamCount } from "./site.js";
+import { challengeHash, parFor, started, store, teamCount } from "./site.js";
+import { fallback, handoff, invite, play } from "./play.js";
 import { jersey } from "./art.js";
 import { leaderboard } from "./board.js";
 
 const date = (ms) => new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-const game = { target: "_blank", rel: "noopener" };
-
-export const play = (c, label = "Play", cls = "btn primary play") => {
-	if (c.custom) return h("a", { class: cls, href: `#/challenge/${c.id}` }, "Setup");
-	return h("a", {
-		...game, class: cls, href: `${GAME}/new_league#url=${encodeURIComponent(new URL(c.file, ROOT).href)}`,
-		"aria-label": label + " " + c.title, title: "Press Create league in Basketball GM",
-		onclick: () => {
-			markStarted(c);
-			setTimeout(() => window.dispatchEvent(new Event("progresschange")), 0);
-		},
-	}, label);
-};
-
-const build = (c, signal) => {
-	const status = h("p", { role: "status" });
-	const button = h("button", {
-		class: "btn primary",
-		onclick: async () => {
-			button.disabled = true;
-			try {
-				const blob = await runJob({ job: "build", url: new URL(c.file, ROOT).href, challenge: c, def: packDef(c.def) }, (t) => status.textContent = t, signal);
-				saveBlob(blob, `${slug(c.title)}.json.gz`);
-				markStarted(c);
-				status.textContent = "Downloaded. Open the game to load your file.";
-			} catch (e) {
-				if (!signal.aborted) status.textContent = e.message;
-			}
-			button.disabled = false;
-		},
-	}, "Download league file");
-	return [h("div", { class: "actions" }, button, h("a", { ...game, href: GAME + "/new_league" }, "Open Basketball GM")),
-		status, h("p", null, "New League > Custom > Upload league file. Select the download and press Create league.")];
-};
-
 const nextStep = (c) => {
 	const n = started(c)?.played;
 	return h("p", { class: "next" }, n ? `${n} of ${c.seasons} complete. ` : "",
 		`After the ${lastSeason(c)} playoffs, use Tools > Export League, then Upload here.`);
 };
 
-export const feature = (c, home, signal) => {
+export const feature = (c, home, signal, flash) => {
 	const done = store.unlocked(c.id), progress = started(c), active = progress && !done;
+	const defaultTitle = c.custom && c.title === c.team + ", " + plural(c.seasons, "season");
+	const team = c.custom && c.title.includes(c.team) ? String(c.year) : c.year + " " + c.team;
 	return h("div", { class: "feature" },
 		jersey(c, true),
 		h("div", { class: "eyebrow" }, done ? "Final score" : active ? "In progress" : home ? "Featured challenge" : c.custom ? "Custom challenge" : "Challenge"),
 		h("h1", { tabindex: -1 }, home ? h("a", { href: `#/challenge/${c.id}` }, c.title) : c.title),
-		h("div", { class: "teamline" }, `${c.year} ${c.team} · ${plural(c.seasons, "season")}`),
-		!active && !done && c.tagline && h("p", null, c.tagline),
-		active && !c.custom && !progress.played && h("p", null, "Press ", h("b", null, "Create league"), " in Basketball GM."),
+		h("div", { class: "teamline" }, team, h("span", { class: "season-meta" }, !defaultTitle && plural(c.seasons, "season") + " · ", "Starts ", ordinal(c.startRank))),
+		flash ? h("p", { class: "notice", role: "status" }, flash)
+			: !active && !done && c.tagline && h("p", null, c.tagline),
 		active && nextStep(c),
-		done ? h("a", { class: "btn primary", href: `#/result/${c.id}/${store.me.pid}` }, "Your result")
-			: c.custom && !home ? build(c, signal)
-			: h("div", { class: "actions" }, active ? (home ? h("a", { class: "btn", href: `#/challenge/${c.id}` }, "Details") : play(c, "Restart", "textbtn")) : play(c),
-				!active && !c.custom && h("small", null, "In the game, press ", h("b", null, "Create league"), ".")),
-		!home && h("div", { class: "actions" }, copyButton("Copy challenge link", () => challengeLink(c), "Link copied", "textbtn"),
-			done && !c.custom && play(c, "Play for practice", "textbtn")));
+		h("div", { class: "actions" },
+			done && h("a", { class: "btn primary", href: `#/result/${c.id}/${store.me.pid}` }, "Your result"),
+			done ? play(c, "Play for practice", "textbtn") : active && !flash && !c.custom ? play(c, "Restart", "btn") : play(c),
+			!home && invite(c, c.custom && !done ? "btn primary" : "textbtn"),
+			home && h("a", { href: `#/challenge/${c.id}` }, "Details")),
+		!done && !progress?.played && h("small", { class: "handoff" }, handoff),
+		!home && c.custom && fallback(c, signal));
 };
 
 const practiceList = (c) => {
@@ -85,15 +54,13 @@ export const challengeView = async (c, { signal, flash }) => {
 		title: c.title,
 		body: h("div", { class: "challenge" },
 			h("div", { class: "story" },
-				feature(c, false, signal),
-				flash && h("p", { class: "notice", role: "status" }, flash),
+				feature(c, false, signal, flash),
 				done && leaderboard(c),
 				c.story && h("section", null, h("h2", null, "The situation"), c.story.split(/\n+/).map((t) => h("p", null, t)), c.note && h("p", { class: "notice" }, c.note)),
-				(!done || c.custom) && h("section", null, h("h2", null, done ? "Practice" : "Finish your run"),
-					done && build(c, signal),
-					(!started(c) || done) && nextStep(c),
+				!done && h("section", null, h("h2", null, "Finish your run"),
+					!started(c) && nextStep(c),
 					h("p", null, "Keep the default export settings. If fired, export before taking another job.")),
-				!done && leaderboard(c), practiceList(c)),
+				!done && (!flash || store.leaderboard(c).rows.length > 1) && leaderboard(c), practiceList(c)),
 			h("aside", null,
 				h("section", null, h("h2", null, "Team profile"),
 					h("table", null, h("tbody", null,

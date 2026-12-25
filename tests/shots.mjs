@@ -1,6 +1,6 @@
 // node tests/shots.mjs   Screenshots of every screen into tests/shots, and a check for sideways overflow.
 import { mkdirSync } from "node:fs";
-import { copied, go, run, seedFriend, splitSeries, upload } from "./browser.mjs";
+import { fiveGMs, go, run, seedFriend, splitSeries, upload } from "./browser.mjs";
 
 const DIR = new URL("shots/", import.meta.url);
 mkdirSync(DIR, { recursive: true });
@@ -14,6 +14,7 @@ await run({ real: true }, async ({open}) => {
 			await page.screenshot({path:path(name+"-"+width+".png"), fullPage:name !== "catalog"});
 		};
 		await shot("catalog");
+		if (width === 390) await shot("catalog-full");
 		await page.getByLabel("Search challenges").fill("Chicago");
 		await shot("search");
 		await page.getByLabel("Search challenges").fill("");
@@ -33,7 +34,7 @@ await run({}, async ({ open, problems }) => {
 		const page = await open(size, { reducedMotion: "reduce", ...more });
 		const shot = async (name) => {
 			await page.waitForTimeout(250);
-			await page.screenshot({ path: decodeURI(path(`${name}-${label}.png`)), fullPage: true });
+			await page.screenshot({ path: decodeURI(path(`${name}-${label}.png`)), fullPage: !(await page.locator("dialog[open]").count()) });
 			const wide = await page.evaluate(() => {
 				const w = document.documentElement.clientWidth;
 				return document.documentElement.scrollWidth > w ? [...document.querySelectorAll("main *")].filter((e) => e.getBoundingClientRect().right > w + 1).slice(0, 3).map((e) => `${e.tagName}.${e.className}`).join(" ") || "page" : "";
@@ -41,6 +42,27 @@ await run({}, async ({ open, problems }) => {
 			if (wide) problems.push(`${name}-${label} overflows: ${wide}`);
 		};
 		await shot("home-new");
+		const solo = await open(size, more);
+		await upload(solo, "good.json", {name:"Ann"});
+		await solo.locator(".report .seasons").waitFor();
+		await solo.screenshot({path:path("solo-"+label+".png"), fullPage:true});
+		await go(solo,"#/standings");
+		await solo.screenshot({path:path("solo-standings-"+label+".png"),fullPage:true});
+		await solo.goto(links[0]);
+		await solo.locator(".verdict").waitFor();
+		await solo.screenshot({path:path("duel-"+label+".png"),fullPage:true});
+		await splitSeries(solo);
+		await go(solo, "#/standings");
+		await solo.screenshot({path:path("two-gms-"+label+".png"),fullPage:true});
+		await fiveGMs(solo);
+		await solo.reload();
+		await solo.locator(".totals").waitFor();
+		await solo.screenshot({path:path("five-gms-"+label+".png"),fullPage:true});
+		if (await solo.evaluate(() => document.documentElement.scrollWidth > innerWidth)) problems.push("Standings overflow");
+		await solo.getByRole("link", {name:"Compare", exact:true}).nth(1).click();
+		await solo.locator(".verdict").waitFor();
+		await solo.screenshot({path:path("tie-"+label+".png"),fullPage:true});
+		await solo.context().close();
 		await go(page, "#/standings");
 		await shot("empty");
 		await go(page,"#/you");
@@ -67,7 +89,7 @@ await run({}, async ({ open, problems }) => {
 		await page.getByLabel("Leaderboard name").fill("Ann");
 		await shot("review");
 		await page.getByRole("button", {name:"Save official score"}).click();
-		await page.locator(".result .bigscore").waitFor();
+		await page.locator(".result .box").waitFor();
 		await shot("result");
 		await page.locator(".details summary").click();
 		await shot("expanded");
@@ -83,6 +105,10 @@ await run({}, async ({ open, problems }) => {
 		await splitSeries(page);
 		await go(page,"#/standings");
 		await shot("standings");
+		await fiveGMs(page);
+		await page.reload();
+		await page.locator(".totals").waitFor();
+		await shot("multiple");
 		await upload(page, "fired.json", {practice:true});
 		await page.getByRole("heading", { name: "Practice run" }).waitFor();
 		await shot("result-fired");
@@ -98,6 +124,8 @@ await run({}, async ({ open, problems }) => {
 		await page.getByRole("button", { name: "Create challenge" }).click();
 		await page.locator(".challenge").waitFor();
 		await shot("custom");
+		await page.locator(".fallback summary").click();
+		await shot("fallback");
 		await go(page, "#/scoring");
 		await shot("scoring");
 		await go(page, "#/you");

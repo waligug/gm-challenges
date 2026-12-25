@@ -30,8 +30,9 @@ const saveOptions = (c, a) => {
 		}
 	};
 	return h("form", { onsubmit: (e) => { e.preventDefault(); if (official) save("official"); } },
-		locked && h("p", null, "Your official score is in. Further runs are private."),
-		official && h("p", null, "One official score per challenge. You can't replace it."),
+		locked && h("p", null, "Your official score is in."),
+		official && h("p", null, h("b", null, "Official"), " locks your score and reveals other GMs’ scores."),
+		h("p", null, h("b", null, "Practice"), " stays private. You can try again."),
 		official && !store.me.name && h("div", { class: "field" }, h("label", { for: name.id }, "Leaderboard name"), name),
 		h("div", { class: "actions" },
 			official && h("button", { class: "btn primary" }, "Save official score"),
@@ -47,7 +48,7 @@ const review = (c, a) => {
 	if (a.start) body.append(startCheck(a.start));
 	if (a.errors.length) body.append(h("div", { class: "notice bad", role: "alert" },
 		h("strong", null, a.usable ? "Practice only" : "Can't score this file"), errors.map((e) => h("p", null, e))));
-	if (!a.usable) return;
+	if (!a.usable) return body.append(retry());
 	body.append(...a.warnings.map((w) => h("p", { class: "notice" }, w)));
 	const played = a.run.seasons.length;
 	if (!a.final) {
@@ -62,9 +63,16 @@ const review = (c, a) => {
 	const now = Date.now();
 	const r = scored(unpackResult(packResult({ ...a, cid: c.id, pid: store.me.pid, at: now, u: now }), span), span);
 	body.append(scoreBlock(r, parFor(c, span.seasons)));
+	const [bars, ...report] = breakdown(r, c);
+	body.append(bars);
 	if (a.final) body.append(saveOptions(c, a));
-	body.append(h("details", { open: !a.final }, h("summary", null, "Score breakdown"), breakdown(r, c)));
+	body.append(h("details", { open: !a.final }, h("summary", null, "Seasons, charts and trades"), report));
 };
+
+const retry = () => h("button", { class: "btn primary", onclick: () => {
+	dialog.close();
+	picker.click();
+} }, "Choose another file");
 
 let active;
 const open = async (file) => {
@@ -96,6 +104,7 @@ const open = async (file) => {
 		if (signal.aborted) return;
 		status.className = "error";
 		status.textContent = e.message;
+		body.append(retry());
 	}
 };
 

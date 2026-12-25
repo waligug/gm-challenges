@@ -16,6 +16,7 @@ self.onmessage = async ({ data: { job, file, url, challenge, def } }) => {
 		if (job === "open") {
 			status("Reading your league.");
 			opened = await readLeagueFile(file);
+			if (!Number.isInteger(opened.gameAttributes?.season) || !Array.isArray(opened.teams) || !opened.teams.some((team) => Number.isInteger(team?.tid))) throw new TypeError();
 			result = stampOf(opened);
 		} else if (job === "score") {
 			// url: the starting league file for this challenge
@@ -29,6 +30,10 @@ self.onmessage = async ({ data: { job, file, url, challenge, def } }) => {
 		}
 		self.postMessage({ result });
 	} catch (error) {
+		if (job === "open") {
+			self.postMessage({ error: "That isn't a Basketball GM league file. Use Tools > Export League in the game." });
+			return;
+		}
 		self.postMessage({ error: error instanceof TypeError || error instanceof RangeError ? "That file couldn't be read. Export it again with the default boxes checked, then retry." : error.message });
 	}
 };

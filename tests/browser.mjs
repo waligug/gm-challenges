@@ -67,3 +67,33 @@ export const splitSeries = (page) => page.evaluate(async () => {
 	store.saveOfficial(second, bob);
 	store.importBundle(store.bundle(second, [{...bob, cid:second.id, run:ann.run}]), context());
 });
+
+
+
+// Extend a two-GM split series with a tie, an unopposed score and a locked challenge.
+export const fiveGMs = (page) => page.evaluate(async () => {
+	const { store, find, context } = await import("./site.js");
+	const add = (id, pid, name) => {
+		const c = find(id);
+		const rec = { ...store.mine("fix-luka"), cid: id, pid, name };
+		store.importBundle(store.bundle(c, [rec]), context());
+	};
+	add("fix-luka", "p123456789abc", "Sam");
+	add("fix-decision", "p123456789abd", "Casey");
+	add("fix-decision", "p123456789abe", "Jo");
+	store.saveOfficial(find("fix-fox"), { ...store.mine("fix-luka"), run: { ...store.mine("fix-luka").run, seasons: store.mine("fix-luka").run.seasons.slice(0, 3) } });
+});
+
+// Intercept the popup before contacting the game and inspect its actual fragment.
+export const playCustom = async (page, selector) => {
+	const ctx = page.context();
+	await ctx.route("https://play.basketball-gm.com/**", route => route.fulfill({ contentType: "text/html", body: "<title>Game</title>" }));
+	const pending = ctx.waitForEvent("page", {timeout:10000});
+	await page.locator(selector).click();
+	const tab = await pending;
+	await tab.waitForURL(/^https:\/\/play\.basketball-gm\.com\/new_league#url=/, {timeout:10000});
+	const data = decodeURIComponent(tab.url().split("#url=")[1]);
+	await tab.close();
+	if (!data.startsWith("data:application/gzip;base64,")) throw Error("Missing gzip data URL");
+	return Buffer.from(data.split(",")[1], "base64");
+};

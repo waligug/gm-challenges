@@ -3,13 +3,19 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
-import { go, run } from "./browser.mjs";
+import { go, playCustom, run } from "./browser.mjs";
 
 await run({ real: true }, async ({ open, url }) => {
 	const page = await open({ width: 390, height: 844 });
 	const list = await page.evaluate(() => fetch("data/scenarios.json").then((r) => r.json()));
 	assert.equal(await page.locator(".card, .feature").count(), list.length);
 	await page.screenshot({ path: `${import.meta.dirname}/shots/real-home-phone.png` });
+	assert.equal(await page.locator(".card:visible").count(), 12);
+	await page.getByLabel("Search challenges").fill("Orlando");
+	assert.equal(await page.locator(".card:visible").count(), 1);
+	await page.getByLabel("Search challenges").fill("");
+	await page.getByRole("button", {name:"Show all 40"}).click();
+	assert.equal(await page.locator(".card:visible").count(), 39);
 	for (const c of list) {
 		await go(page, `#/challenge/${c.id}`);
 		assert.equal(await page.locator("h1").innerText(), c.title);
@@ -51,9 +57,14 @@ await run({ real: true }, async ({ open, url }) => {
 	const bases = await page.locator("#base option").count();
 	await page.getByRole("button", { name: "Create challenge" }).click();
 	await page.locator(".challenge").waitFor();
+	assert.doesNotMatch(await page.locator(".feature .teamline").innerText(), /Atlanta Hawks/);
+	const launched = JSON.parse(gunzipSync(await playCustom(page, ".challenge .play")));
+	assert.equal(launched.gameAttributes.gmcDef.n, 5);
+	await page.locator(".fallback summary").click();
 	const file = page.waitForEvent("download");
 	await page.getByRole("button", { name: "Download league file" }).click();
 	const d = JSON.parse(gunzipSync(readFileSync(await (await file).path())));
+	assert.deepEqual(d.gameAttributes, launched.gameAttributes);
 	assert.match(d.gameAttributes.gmcId, /^c-/);
 	assert.equal(d.gameAttributes.gmcDef.n, 5);
 	assert.ok(d.players.length > 300);

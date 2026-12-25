@@ -3,15 +3,14 @@ import { scored } from "./store.js";
 import { lineChart } from "./charts.js";
 import { resultCard } from "./card.js";
 import { fixed, h, money, plural, record, teamVars } from "./dom.js";
-import { copyButton, find, parFor, resultLink, saveBlob, slug, startCheck, store, toast } from "./site.js";
+import { find, parFor, saveBlob, site, slug, startCheck, store, toast } from "./site.js";
 import { message } from "./app.js";
-
-import { boxScore, leaderboard } from "./board.js";
+import { boxScore, shareResult, titles } from "./board.js";
+import { jersey } from "./art.js";
 const profit = (r) => r.revenue - r.expense;
-const titles = (r) => r.run.seasons.filter((x) => playoffLabel(x) === "Champions").length;
 export const parText = (total, par) => {
 	const d = Math.round((total - par) * 10) / 10;
-	return d === 0 ? `Level with par (${fixed(par)})` : `${fixed(Math.abs(d))} ${d > 0 ? "above" : "below"} par (${fixed(par)})`;
+	return d === 0 ? `Equal to the computer's average (${fixed(par)})` : `${fixed(Math.abs(d))} ${d > 0 ? "better" : "worse"} than the computer's average (${fixed(par)})`;
 };
 const outcome = (r) => {
 	const n = titles(r), run = r.run.fired ? `Fired after ${plural(r.run.seasons.length, "season")}` : `Finished ${plural(r.run.seasons.length, "season")}`;
@@ -53,18 +52,21 @@ export const breakdown = (r, challenge) => {
 	return [bars, table, charts, trades];
 };
 
-const blockedView = (c, r) => message(`${r.name} finished this challenge`, "Scores stay hidden until your own official run is in.", h("a", { class: "btn primary", href: `#/challenge/${c.id}` }, "Go to the challenge"));
+const blockedView = (c, r) => {
+	site.flash = r.name + " finished. Play your run to unlock the score.";
+	return { redirect: "#/challenge/" + c.id };
+};
 
-export const resultView = async (cid, which, id, flash) => {
+export const resultView = async (cid, which, id, flash, report = false) => {
 	const c = find(cid);
 	const rec = which === "practice" ? store.practice(cid).find((x) => String(x.at) === id) : store.result(cid, id);
-	if (!c || !rec) return message("Result not found", "It isn't saved on this device. Ask for the share link and open it here.", h("a", { class: "btn", href: "#/" }, "All challenges"));
+	if (!c || !rec) return message("Result not found", "It isn't saved on this device. Open the result link here.", h("a", { class: "btn", href: "#/" }, "All challenges"));
 	const practice = which === "practice";
 	if (!practice && !store.canView(cid, id)) return blockedView(c, rec);
 	const r = scored(rec, c), par = parFor(c), vars = teamVars(c.colors);
 
 	const image = h("button", {
-		type: "button", class: "btn",
+		type: "button", class: "textbtn",
 		onclick: async () => {
 			try {
 				saveBlob(await resultCard({ challenge: c, result: r, par, vars, detail: [c.team, outcome(r), practice && "Practice"].filter(Boolean).join(". ") }), `${slug(c.title)}-${slug(r.name)}.png`);
@@ -73,22 +75,24 @@ export const resultView = async (cid, which, id, flash) => {
 			}
 		},
 	}, "Download image");
-	return {
-		title: `${r.name || "Practice"}: ${c.title}`,
-		body: h("div", { class: "result", vars },
-			h("header", { class: "summary" },
-				h("div", null, h("a", { href: `#/challenge/${cid}` }, c.title),
-					h("h1", { tabindex: -1 }, practice ? "Practice run" : r.name),
-					outcome(r), r.late && " (late)"),
-				scoreBlock(r, par),
-				h("div", { class: "actions" }, !practice && copyButton("Share result", () => resultLink(c, [rec]), "Link copied", "btn primary"), image)),
-			startCheck(r.start),
-			flash && h("p", { class: "notice", role: "status" }, flash),
-			!practice && leaderboard(c),
-			practice ? h("div", { class: "flow" }, breakdown(r, c)) : h("details", { class: "details" },
-				h("summary", null, r.name + " · Grades, seasons, charts and trades"),
-				h("div", { class: "flow" }, breakdown(r, c)))),
-	};
+	const rows = practice ? [] : store.leaderboard(c).rows;
+	const multi = rows.length > 1;
+	const sharing = !practice && shareResult(c, rec, multi && rec.pid === store.me.pid);
+	const notice = flash && h("p", { class: "notice", role: "status" }, flash);
+	const title = `${r.name || "Practice"}: ${c.title}`;
+	if (multi && !report) return { title, body: h("div", { class: "result" },
+		h("div", { class: "summary" }, h("h1", { tabindex: -1 }, c.title), sharing),
+		notice, boxScore(c, rows), startCheck(r.start),
+		h("details", { class: "details" }, h("summary", null, r.name + " · Full report"),
+			scoreBlock(r, par), image, h("div", { class: "flow" }, breakdown(r, c)))) };
+	return { title, body: h("div", { class: "result report", vars },
+		h("header", { class: "summary" }, jersey(c, true),
+			h("div", null, h("a", { href: `#/challenge/${cid}` }, c.title),
+				h("h1", { tabindex: -1 }, practice ? "Practice run" : r.name),
+				outcome(r), r.late && " (late)", scoreBlock(r, par)),
+			h("div", { class: "actions" }, sharing, image,
+				multi && h("a", { href: "#/challenge/" + cid }, "Leaderboard"))),
+		startCheck(r.start), notice, h("div", { class: "flow" }, breakdown(r, c))) };
 };
 
 export const compareView = async (cid, a, b) => {
@@ -97,11 +101,12 @@ export const compareView = async (cid, a, b) => {
 	const pair = [a, b].map((id) => rows?.find((p) => p.pid === id));
 	if (!pair.every(Boolean)) return message("Result not found", "Open both result links on this device.", h("a", { href: "#/" }, "All challenges"));
 	if (!unlocked) return blockedView(c, pair[0]);
+	if (a === b) return { redirect: `#/result/${cid}/${a}/report` };
 	return {
 		title: c.title,
-		body: h("div", { class: "narrow" },
+		body: h("div", { class: "comparison" },
 			h("h1", { tabindex: -1 }, c.title),
 			h("p", null, c.team, " / ", c.year),
-			boxScore(c, pair, true)),
+			boxScore(c, pair, true), shareResult(c, rows.find((p) => p.isMe), true)),
 	};
 };

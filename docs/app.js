@@ -6,8 +6,8 @@ import { backupCode, context, copyButton, find, loadData, readBackup, site, stor
 import { challengeView } from "./view-challenge.js";
 import { compareView, resultView } from "./view-result.js";
 import { makeView } from "./view-make.js";
-import { homeView, resetFilters } from "./home.js";
-import { standingsView } from "./board.js";
+import { homeView, rail, resetFilters } from "./home.js";
+import { standingsView } from "./standings.js";
 import { enableUpload } from "./upload.js";
 
 export const message = (title, text, action) => ({ title, body: h("div", { class: "narrow message" }, h("h1", { tabindex: "-1" }, title), h("p", { class: "lede" }, text), action) });
@@ -15,12 +15,13 @@ export const message = (title, text, action) => ({ title, body: h("div", { class
 // ---- links from friends
 const importView = async (payload) => {
 	const out = store.importBundle(await decode(payload), context());
-	const cid = out.cids[0], c = find(cid), one = out.all.length === 1 ? out.all[0] : null;
-	if (one && store.canView(cid, one.pid) && store.result(cid, one.pid)) return { redirect: `#/result/${cid}/${one.pid}` };
-	const names = out.added.map((r) => r.name);
-	const who = names.length === 1 ? `${names[0]} has` : names.length ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)} have` : null;
-	site.flash = who ? `${who} finished this challenge.` : "You already had everything in that link.";
-	return { redirect: `#/challenge/${c.id}` };
+	if (out.cids.length > 1) return { redirect: "#/standings" };
+	const cid = out.cids[0], mine = store.mine(cid);
+	const others = out.all.filter((r) => r.pid !== store.me.pid);
+	if (mine && others.length === 1) return { redirect: `#/compare/${cid}/${mine.pid}/${others[0].pid}` };
+	if (mine && !others.length) return { redirect: `#/result/${cid}/${mine.pid}` };
+	if (!mine && others.length) site.flash = others.map((r) => r.name).join(", ") + " finished. Play your run to unlock the score.";
+	return { redirect: `#/challenge/${cid}` };
 };
 const customView = async (payload, ctx) => {
 	const def = unpackDef(await decode(payload), site.bases);
@@ -104,7 +105,7 @@ const route = async () => {
 			view = c ? await challengeView(c, ctx) : message("Challenge not found", "If a friend made it, ask them for the full link.", h("a", { class: "btn", href: "#/" }, "All challenges"));
 		} else if (page === "custom") view = await customView(rest[0], ctx);
 		else if (page === "r") view = await importView(rest[0]);
-		else if (page === "result") view = await resultView(rest[0], "official", rest[1], ctx.flash);
+		else if (page === "result") view = await resultView(rest[0], "official", rest[1], ctx.flash, rest[2] === "report");
 		else if (page === "practice") view = await resultView(rest[0], "practice", rest[1], ctx.flash);
 		else if (page === "compare") view = await compareView(...rest);
 		else if (page === "standings") view = standingsView();
@@ -125,7 +126,8 @@ const route = async () => {
 		if (a.hash === "#/" + page) a.setAttribute("aria-current", "page");
 		else a.removeAttribute("aria-current");
 	}
-	main.replaceChildren(view.body);
+	const inner = ["make", "you", "scoring"].includes(page);
+	main.replaceChildren(inner ? h("div", { class: "inner" }, view.body, rail(true)) : view.body);
 	document.title = view.title ? `${view.title} | GM Challenges` : "GM Challenges";
 	if (!first) {
 		scrollTo(0, 0);

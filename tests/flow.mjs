@@ -2,10 +2,21 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { copied, fixture, go, run, seedFriend, splitSeries, upload } from "./browser.mjs";
+import { copied, fixture, fiveGMs, go, playCustom, run, seedFriend, splitSeries, upload } from "./browser.mjs";
 
 await run({}, async ({ open, url }) => {
 	const bobLink = await seedFriend(open, "bad.json", "Bob");
+	const solo = await open({width:390, height:844});
+	await upload(solo, "good.json", {name:"Ann"});
+	await solo.locator(".report .seasons").waitFor();
+	assert.equal(await solo.locator(".report .bars li:visible").count(), 5);
+	assert.equal(await solo.locator(".box, .share input").count(), 0);
+	await go(solo, "#/standings");
+	assert.equal(await solo.locator(".totals tbody tr").count(), 1);
+	assert.equal(await solo.locator(".totals tbody td").nth(1).innerText(), "0");
+	assert.equal(await solo.locator(".best").count(), 0);
+	await solo.getByRole("button", {name:"Invite"}).waitFor();
+	await solo.context().close();
 	const page = await open();
 	const main = () => page.locator("main").innerText();
 
@@ -23,7 +34,7 @@ await run({}, async ({ open, url }) => {
 
 	// a friend's link hides the score
 	await page.goto(bobLink);
-	await page.getByText("Bob has finished this challenge").waitFor();
+	await page.getByText("Bob finished. Play your run to unlock the score.").waitFor();
 	const bobScore = await page.evaluate(async () => {
 		const [{ store, find }, { scored }] = await Promise.all([import("./site.js"), import("./store.js")]);
 		const s = JSON.parse(localStorage["gm-challenges"]), r = Object.values(s.results["fix-luka"])[0];
@@ -34,10 +45,16 @@ await run({}, async ({ open, url }) => {
 	assert.ok(!(await main()).includes(bobScore), "score leaked on the challenge page");
 	for (const h of [`#/result/fix-luka/${bob}`, `#/compare/fix-luka/${bob}/${bob}`]) {
 		await go(page, h);
-		assert.match(await main(), /Scores stay hidden/);
+		assert.match(await main(), /Play your run to unlock/);
 		assert.ok(!(await main()).includes(bobScore));
 	}
 
+	for (const data of ["{}", "[]", '{"gameAttributes":{}}', "not JSON"]) {
+		await page.locator("#league-file").setInputFiles({name:"wrong.json",mimeType:"application/json",buffer:Buffer.from(data)});
+		await page.locator("dialog").getByText("That isn't a Basketball GM league file").waitFor();
+		await page.getByRole("button", {name:"Choose another file"}).waitFor();
+		await page.keyboard.press("Escape");
+	}
 	// A modified starting roster may only be saved privately.
 	const altered = JSON.parse(readFileSync(fixture("good.json")));
 	for (const p of altered.players.slice(0, 10)) p.born.year++;
@@ -49,6 +66,9 @@ await run({}, async ({ open, url }) => {
 	// uploads that don't count
 	await go(page, "#/standings");
 	assert.equal(await page.locator(".series").count(), 0);
+	assert.equal(await page.locator(".totals tbody tr").count(), 1);
+	assert.equal(await page.locator(".match .play").count(), 1);
+	assert.ok(!(await main()).includes(bobScore));
 	await go(page, "#/");
 	assert.equal(await page.getByLabel("Leaderboard name").count(), 0);
 	for (const [file, msg] of [["notleague.json", "isn't a Basketball GM league file"], ["wrongteam.json", "You need to be running Dallas Mavericks"], ["god.json", "God Mode was used"], ["progress.json", "2 of 5 seasons complete"]]) {
@@ -76,32 +96,57 @@ await run({}, async ({ open, url }) => {
 	}, bytes);
 	await page.locator("main").dispatchEvent("drop", { dataTransfer: dt });
 	await page.getByLabel("Leaderboard name").fill("Ann");
+	assert.equal(await page.locator("dialog .bars li:visible").count(), 5);
 	await page.getByText("Same start confirmed: 390 of 390 players match.").waitFor();
 	await page.getByRole("button",{name:"Save official score"}).click();
-	await page.getByRole("heading", { name: "Ann" }).waitFor();
+	await page.locator(".verdict").waitFor();
+	assert.match(await main(), /Ann wins by 48.7/);
+	assert.match(await main(), /Biggest gap: Playoffs & titles, 17.9/);
+	assert.equal(await page.locator(".matchups").count(), 0);
+	assert.equal(await page.locator(".total .gap").innerText(), "+48.7");
+	await page.locator(".details summary").click();
 	const annLink = await copied(page, "Share result");
 	const dl = page.waitForEvent("download");
 	await page.getByRole("button", { name: "Download image" }).click();
 	assert.equal((await dl).suggestedFilename(), "life-after-luka-ann.png");
-	await page.getByRole("link", { name: "vs Bob" }).click();
+	await page.goto(bobLink);
+	await page.waitForURL(/#\/compare\//);
 	await page.getByRole("heading", { name: "Head-to-head" }).waitFor();
 	assert.ok((await main()).includes(bobScore));
 	await go(page, "#/challenge/fix-luka");
-	assert.ok(await page.locator(".box .best").count() >= 20);
+	assert.ok(await page.locator(".box .best").count() > 10);
+	assert.equal(await page.locator(".box tr").filter({hasText:"Future"}).locator(".best").count(), 0);
 	assert.equal(await page.getByRole("radio").count(), 0);
 	assert.equal(await page.locator(".box thead a").count(), 2);
-	const board = await copied(page, "Share leaderboard");
+	await page.getByLabel("Include leaderboard").check();
+	const board = await copied(page, "Share result");
 	await upload(page, "bad.json", {practice:true});
 	await page.getByRole("heading", { name: "Practice run" }).waitFor();
 
 	await splitSeries(page);
 	await go(page, "#/standings");
 	assert.equal(await page.locator(".series").innerText(), "Tied 1-1");
-	assert.equal(await page.locator(".standings tbody tr").count(), 2);
-	await page.locator(".standings a").last().click();
+	assert.equal(await page.locator(".totals tbody tr").count(), 2);
+	await page.locator(".match a").last().click();
 	await page.getByRole("heading", { name:"Head-to-head" }).waitFor();
 	assert.ok(page.url().includes("/compare/fix-brooklyn/"));
 
+	await page.setViewportSize({width:390, height:844});
+	await fiveGMs(page);
+	await go(page, "#/standings");
+	assert.equal(await page.locator(".totals tbody tr").count(), 5);
+	assert.equal(await page.locator(".match").count(), 4);
+	assert.equal(await page.locator(".totals tbody tr").first().locator("td").first().innerText(), "3");
+	assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+	assert.equal(await page.locator(".match").first().locator(".best").count(), 0);
+	assert.ok(await page.getByRole("button", {name:"Invite"}).count());
+	assert.equal(await page.locator(".match .play").count(), 1);
+	await go(page, "#/challenge/fix-luka");
+	assert.equal(await page.locator(".box .total .best").count(), 0);
+	await page.getByRole("link", {name:"vs Sam"}).click();
+	await page.getByText("Tie game").waitFor();
+	assert.equal(await page.locator(".box .best").count(), 0);
+	assert.equal(await page.locator(".total .gap").innerText(), "0.0");
 	// the leaderboard link merges, twice is harmless, order doesn't matter
 	const cat = await open();
 	for (const l of [annLink, board, board, bobLink]) {
@@ -111,6 +156,7 @@ await run({}, async ({ open, url }) => {
 	assert.deepEqual(await cat.locator(".names li").allInnerTexts().then((x) => x.map((t) => t.split("\n")[0])), ["Ann", "Bob"]);
 
 	// custom challenge, with hostile text
+	await page.setViewportSize({ width:1280, height:850 });
 	await go(page, "#/make");
 	await page.getByLabel("Starting point").selectOption("fix-2011");
 	await page.getByLabel("Team", { exact: true }).selectOption({ label: "Denver Nuggets" });
@@ -122,15 +168,22 @@ await run({}, async ({ open, url }) => {
 	await page.getByLabel("Deadline (optional)").fill("2027-03-01");
 	await page.getByRole("button", { name: "Create challenge" }).click();
 	await page.locator(".challenge h1").waitFor();
-	const link = await copied(page, "Copy challenge link");
+	const link = await copied(page, "Invite");
 	assert.equal(link, page.url());
 	await cat.goto(link);
 	await cat.locator(".challenge h1").waitFor();
 	assert.equal(await cat.locator("h1").innerText(), '<img src=x onerror="window.pwned=1">');
 	assert.equal(await cat.evaluate(() => window.pwned), undefined);
+	const game = JSON.parse(gunzipSync(await playCustom(cat, ".feature .play")));
+	await cat.locator(".fallback summary").click();
 	const file = cat.waitForEvent("download");
 	await cat.getByRole("button", { name: "Download league file" }).click();
 	const ga = JSON.parse(gunzipSync(readFileSync(await (await file).path()))).gameAttributes;
+	assert.deepEqual(game.gameAttributes, ga);
+	await go(cat, "#/");
+	await cat.getByRole("button", {name:"Custom",exact:true}).click();
+	const fromHome = JSON.parse(gunzipSync(await playCustom(cat, ".cards .play")));
+	assert.deepEqual(fromHome.gameAttributes, ga);
 	assert.deepEqual([ga.userTid, ga.difficulty, ga.challengeNoTrades, ga.gmcId.startsWith("c-")], [7, 0.25, true, true]);
 	assert.equal(ga.gmcId, await page.evaluate(() => Object.keys(JSON.parse(localStorage["gm-challenges"]).customs)[0]));
 
@@ -160,7 +213,7 @@ await run({}, async ({ open, url }) => {
 	await cat.getByRole("button", { name: "Restore" }).click();
 	await cat.getByRole("link", { name: "Ann" }).waitFor();
 	await go(cat, "#/challenge/fix-luka");
-	assert.equal(await cat.locator(".box thead a").count(), 2);
+	assert.equal(await cat.locator(".box thead a").count(), 3);
 	await go(cat, "#/you");
 	await cat.getByLabel("Your name").fill("Annie");
 	await cat.getByRole("button", { name: "Save" }).click();

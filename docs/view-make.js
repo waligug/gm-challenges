@@ -1,5 +1,6 @@
 import { CAPS, DIFFICULTIES, LIMITS, RESTRICTIONS, defId, normalizeDef } from "./challenge.js";
-import { h, ordinal, teamVars } from "./dom.js";
+import { jersey } from "./art.js";
+import { h, ordinal } from "./dom.js";
 import { site, store } from "./site.js";
 import { message } from "./app.js";
 
@@ -14,8 +15,7 @@ export const makeView = async () => {
 	const current = () => site.bases[base.value].teams.find((t) => t.tid === Number(team.value));
 	const showTeam = () => {
 		const t = current();
-		for (const [k, v] of Object.entries(teamVars(t.colors))) preview.style.setProperty(`--${k}`, v);
-		preview.replaceChildren(h("span", { class: "bug" }, t.abbrev), h("span", null, h("strong", null, `Rating ${Math.round(t.startOvr)}`), ` ${ordinal(t.startRank)} of ${site.bases[base.value].teams.length}`));
+		preview.replaceChildren(jersey(t), h("span", null, h("strong", null, `Rating ${Math.round(t.startOvr)}`), ` ${ordinal(t.startRank)} of ${site.bases[base.value].teams.length}`));
 	};
 	const fillTeams = () => {
 		const b = site.bases[base.value], keep = b.teams.find((t) => t.abbrev === team.selectedOptions[0]?.dataset.abbrev);
@@ -58,7 +58,7 @@ export const makeView = async () => {
 	return {
 		title: "Make your own",
 		body: h("div", { class: "narrow" }, h("h1", { tabindex: "-1" }, "Make your own"),
-			h("p", { class: "lede" }, "Choose a start and share the challenge link."),
+			h("p", { class: "lede" }, "Choose a starting point, then invite your friends."),
 			h("form", { class: "make", onsubmit: submit },
 				h("section", null, h("h2", null, "Team"), field("base", "Starting point", base), field("team", "Team", team), preview),
 				h("section", null, h("h2", null, "Length and settings"),
