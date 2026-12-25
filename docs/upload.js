@@ -1,0 +1,114 @@
+import { LIMITS, lastSeason, unpackDef } from "./challenge.js";
+import { h, plural } from "./dom.js";
+import { ROOT, find, fromDef, markStarted, parFor, runJob, site, startCheck, store } from "./site.js";
+import { packResult, scored, unpackResult } from "./store.js";
+import { breakdown, scoreBlock } from "./view-result.js";
+
+const dialog = document.querySelector("#review");
+const picker = document.querySelector("#league-file");
+const trigger = document.querySelector("#upload");
+const title = h("h2", { id: "upload-title" });
+const status = h("p", { role: "status" });
+const body = h("div");
+const close = h("button", { class: "close", onclick: () => dialog.close() }, "Close");
+dialog.append(h("div", { class: "bar" }, title, close), status, body);
+
+const saveOptions = (c, a) => {
+	const locked = store.unlocked(c.id);
+	const official = !locked && !a.errors.length;
+	const name = h("input", { id: "player-name", maxlength: LIMITS.name, autocomplete: "nickname", required: true });
+	const save = (kind) => {
+		try {
+			if (kind === "official" && !store.me.name) store.setName(name.value);
+			const rec = kind === "official" ? store.saveOfficial(c, a) : store.savePractice(c, a);
+			site.flash = a.warnings.join(" ");
+			dialog.close();
+			location.hash = kind === "official" ? `#/result/${c.id}/${rec.pid}` : `#/practice/${c.id}/${rec.at}`;
+		} catch (e) {
+			status.textContent = e.message;
+			status.className = "error";
+		}
+	};
+	return h("form", { onsubmit: (e) => { e.preventDefault(); if (official) save("official"); } },
+		locked && h("p", null, "Your official score is in. Further runs are private."),
+		official && h("p", null, "One official score per challenge. You can't replace it."),
+		official && !store.me.name && h("div", { class: "field" }, h("label", { for: name.id }, "Leaderboard name"), name),
+		h("div", { class: "actions" },
+			official && h("button", { class: "btn primary" }, "Save official score"),
+			h("button", { type: "button", class: "btn", onclick: () => save("practice") }, "Save as practice")));
+};
+
+const review = (c, a) => {
+	title.textContent = c.title;
+	status.className = "status";
+	status.textContent = "";
+	const errors = a.errors.filter((t) => !a.start || !t.startsWith("Only "));
+	body.append(h("p", { class: "teamline" }, c.team, " / ", c.year));
+	if (a.start) body.append(startCheck(a.start));
+	if (a.errors.length) body.append(h("div", { class: "notice bad", role: "alert" },
+		h("strong", null, a.usable ? "Practice only" : "Can't score this file"), errors.map((e) => h("p", null, e))));
+	if (!a.usable) return;
+	body.append(...a.warnings.map((w) => h("p", { class: "notice" }, w)));
+	const played = a.run.seasons.length;
+	if (!a.final) {
+		markStarted(c, played);
+		body.append(h("h3", { class: "sofar" }, played ? `${played} of ${plural(c.seasons, "season")} complete` : "No finished season yet"),
+			h("p", null, `Upload again after the ${lastSeason(c)} playoffs.`));
+		if (!played) return;
+		body.append(h("p", null, "Score if you stopped here"));
+	}
+	// Apply the same field and range checks used for incoming result links before rendering.
+	const span = a.final ? c : { ...c, seasons: played };
+	const now = Date.now();
+	const r = scored(unpackResult(packResult({ ...a, cid: c.id, pid: store.me.pid, at: now, u: now }), span), span);
+	body.append(scoreBlock(r, parFor(c, span.seasons)));
+	if (a.final) body.append(saveOptions(c, a));
+	body.append(h("details", { open: !a.final }, h("summary", null, "Score breakdown"), breakdown(r, c)));
+};
+
+let active;
+const open = async (file) => {
+	if (!file || dialog.open) return;
+	active?.abort();
+	active = new AbortController();
+	const { signal } = active;
+	title.textContent = "Upload league";
+	body.replaceChildren();
+	status.className = "status busy";
+	status.textContent = "Reading your league.";
+	dialog.showModal();
+	let c;
+	try {
+		const a = await runJob({ job: "open", file }, (t) => status.textContent = t, signal, ({ id, def }) => {
+			if (def !== undefined) {
+				c = fromDef(unpackDef(def, site.bases));
+				if (id !== c.id) throw new Error("The custom rules don't match this file.");
+			} else {
+				c = find(id);
+			}
+			if (!c) throw new Error("No matching challenge. Choose a league exported from a challenge on this site.");
+			return { job: "score", challenge: c, url: new URL(c.file, ROOT).href };
+		});
+		if (signal.aborted) return;
+		if (c.custom && a.usable) store.saveCustom(c.def);
+		review(c, a);
+	} catch (e) {
+		if (signal.aborted) return;
+		status.className = "error";
+		status.textContent = e.message;
+	}
+};
+
+export const enableUpload = () => {
+	trigger.disabled = false;
+	trigger.onclick = () => picker.click();
+	picker.onchange = () => { open(picker.files[0]); picker.value = ""; };
+	dialog.onclose = () => {
+		if (dialog.open) return;
+		active?.abort();
+		if (body.querySelector(".sofar")) window.dispatchEvent(new Event("progresschange"));
+		body.replaceChildren();
+		status.textContent = "";
+	};
+	addEventListener("drop", (e) => open(e.dataTransfer.files[0]));
+};

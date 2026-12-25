@@ -1,13 +1,34 @@
 // node tests/shots.mjs   Screenshots of every screen into tests/shots, and a check for sideways overflow.
 import { mkdirSync } from "node:fs";
-import { copied, go, run, seedFriend, upload } from "./browser.mjs";
+import { copied, go, run, seedFriend, splitSeries, upload } from "./browser.mjs";
 
 const DIR = new URL("shots/", import.meta.url);
 mkdirSync(DIR, { recursive: true });
 const path = (n) => new URL(n, DIR).pathname.replace(/^\/(\w:)/, "$1");
 
+await run({ real: true }, async ({open}) => {
+	await Promise.all([1280,390].map(async width => {
+		const page = await open({width, height:850});
+		const shot = async (name) => {
+			if (await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth)) throw Error(name);
+			await page.screenshot({path:path(name+"-"+width+".png"), fullPage:name !== "catalog"});
+		};
+		await shot("catalog");
+		await page.getByLabel("Search challenges").fill("Chicago");
+		await shot("search");
+		await page.getByLabel("Search challenges").fill("");
+		await go(page,"#/challenge/luka-dal");
+		await shot("dallas");
+		await go(page,"#/");
+		await page.locator(".feature .play").evaluate(a=>a.addEventListener("click",e=>e.preventDefault()));
+		await page.locator(".feature .play").click();
+		await page.locator(".next").waitFor();
+		await shot("started");
+	}));
+});
+
 await run({}, async ({ open, problems }) => {
-	const links = await Promise.all([seedFriend(open, "fix-luka", "bad.json", "Bob"), seedFriend(open, "fix-luka", "fired.json", "Maximiliana Wetherington")]);
+	const links = await Promise.all([seedFriend(open, "bad.json", "Bob"), seedFriend(open, "fired.json", "Maximiliana Wetherington")]);
 	const session = async (label, size, more) => {
 		const page = await open(size, { reducedMotion: "reduce", ...more });
 		const shot = async (name) => {
@@ -20,31 +41,49 @@ await run({}, async ({ open, problems }) => {
 			if (wide) problems.push(`${name}-${label} overflows: ${wide}`);
 		};
 		await shot("home-new");
+		await go(page, "#/standings");
+		await shot("empty");
+		await go(page,"#/you");
+		await shot("backup");
+		await go(page, "#/");
 		for (const l of links) {
 			await page.goto(l);
 			await page.locator(".notice").waitFor();
 		}
 		await shot("challenge-locked");
-		await upload(page, "fix-luka", "god.json", { name: "Ann" });
+		await upload(page, "notleague.json");
+		await page.locator("dialog .error").waitFor();
+		await shot("invalid");
+		await page.keyboard.press("Escape");
+		await upload(page, "god.json");
 		await page.locator(".notice.bad").waitFor();
 		await shot("upload-error");
-		await upload(page, "fix-luka", "progress.json");
+		await page.keyboard.press("Escape");
+		await upload(page, "progress.json");
 		await page.locator(".sofar").waitFor();
 		await shot("upload-sofar");
-		await upload(page, "fix-brooklyn", "good.json");
-		await page.locator(".notice.bad").waitFor();
-		await upload(page, "fix-luka", "good.json");
-		await page.locator(".bigscore").waitFor();
+		await page.keyboard.press("Escape");
+		await upload(page, "good.json");
+		await page.getByLabel("Leaderboard name").fill("Ann");
+		await shot("review");
+		await page.getByRole("button", {name:"Save official score"}).click();
+		await page.locator(".result .bigscore").waitFor();
 		await shot("result");
+		await page.locator(".details summary").click();
+		await shot("expanded");
+		await page.evaluate(()=>scrollTo(0,0));
 		if (label === "desktop") {
 			const dl = page.waitForEvent("download");
 			await page.getByRole("button", { name: "Download image" }).click();
 			await (await dl).saveAs(decodeURI(path("share-card.png")));
 		}
-		await page.getByRole("button", { name: "Compare" }).click();
-		await page.locator(".versus").waitFor();
+		await page.getByRole("link", { name: "vs Bob" }).click();
+		await page.getByRole("heading", {name:"Head-to-head"}).waitFor();
 		await shot("compare");
-		await upload(page, "fix-luka", "fired.json");
+		await splitSeries(page);
+		await go(page,"#/standings");
+		await shot("standings");
+		await upload(page, "fired.json", {practice:true});
 		await page.getByRole("heading", { name: "Practice run" }).waitFor();
 		await shot("result-fired");
 		await go(page, "#/challenge/fix-luka");

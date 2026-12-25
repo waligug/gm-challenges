@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#0c0f14"/><path d="M5 24V13h5v11zm8.500 0V6h5v18zM22 24v-8h5v8z" fill="#ffd23f"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 84 84">
+<defs><radialGradient id="shine" cx=".34" cy=".26" r=".72"><stop stop-color="#ffd664"/><stop offset=".58" stop-color="#ff8220"/><stop offset=".89" stop-color="#dc4308"/><stop offset="1" stop-color="#9c2200"/></radialGradient>
+<pattern id="leather" width="3" height="3" patternUnits="userSpaceOnUse"><circle r=".72" cx="1" cy="1" fill="#520b00" opacity=".33"/></pattern></defs>
+<circle cx="40" cy="40" r="39" fill="url(#shine)" stroke="white" stroke-width="3"/>
+<circle cx="40" cy="40" r="38" fill="url(#leather)"/>
+<g transform="rotate(-32 40 40)" fill="none" stroke="#12152a" stroke-width="3">
+<circle cx="40" cy="40" r="37.5"/><path d="M43 3Q29 36 43 77M3 42Q33 29 77 42M13 14C18 32 47 48 11 63M67 14C60 31 36 47 68 64"/></g></svg>

@@ -125,6 +125,7 @@ test("a custom result brings its challenge along, and late results are marked", 
 test("backup moves everything and keeps the lock", async () => {
 	const a = player("Ann"), f = player("Fay");
 	a.saveCustom(def());
+	a.update((s) => { s.started["fix-fox"] = { played: 2, at: 1.76e12 }; });
 	a.saveOfficial(luka, good, 1.75e12);
 	a.savePractice(luka, bad, 1.75e12);
 	f.saveOfficial(luka, bad);
@@ -132,6 +133,7 @@ test("backup moves everything and keeps the lock", async () => {
 	const b = new Store(mem());
 	b.restore(await over(a.backup()), ctx);
 	assert.deepEqual(b.me, a.me);
+	assert.deepEqual(b.read().started, a.read().started);
 	assert.deepEqual(b.leaderboard(luka), a.leaderboard(luka));
 	assert.equal(b.practice(luka.id).length, 1);
 	assert.equal(b.customs(bases).length, 1);
@@ -153,7 +155,8 @@ test("exports are read correctly", () => {
 	assert.equal(analyze(load("exports/wrongteam.json"), luka).usable, false);
 });
 test("team colours stay readable", () => {
-	for (const t of bases["fix-2025"].teams) {
+	const real = JSON.parse(readFileSync(new URL("../docs/data/bases.json", import.meta.url)));
+	for (const t of Object.values({...bases,...real}).flatMap(b=>b.teams)) {
 		const v = teamVars(t.colors);
 		assert.ok(contrast(v.accent, "#1d242f") >= 4.5, `${t.abbrev} accent`);
 		assert.ok(contrast(v["on-team"], v.team) >= 4.5, `${t.abbrev} label`);
@@ -169,4 +172,17 @@ test("changed league settings are caught, scheduled ones are not", async () => {
 	assert.deepEqual(verifyRun(d, c).errors, []);
 	d.gameAttributes.injuryRate = 0;
 	assert.match(verifyRun(d, c).errors[0], /injury rate/);
+});
+
+
+test("start check survives backups and links and rejects invalid counts", () => {
+	const a = player("Ann"), b = player("Bob");
+	const start = {checked:527, matched:526, ok:true};
+	const rec = a.saveOfficial(luka,{...good,start});
+	assert.deepEqual(rec.start,start);
+	b.restore(a.backup(),ctx);
+	assert.deepEqual(b.mine(luka.id).start,start);
+	const p = packResult(rec);
+	p[9] = [20,21];
+	assert.throws(()=>unpackResult(p,luka));
 });

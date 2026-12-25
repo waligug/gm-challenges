@@ -33,7 +33,7 @@ export const makeView = async () => {
 	const difficulty = h("select", { id: "difficulty" }, options(DIFFICULTIES));
 	difficulty.value = "0";
 	const cap = h("select", { id: "cap" }, options(CAPS));
-	const checks = RESTRICTIONS.map(([k, label, hint]) => h("label", { class: "choice" }, h("input", { type: "checkbox", name: k }), h("span", null, h("strong", null, label), hint)));
+	const checks = RESTRICTIONS.map(([k, label, hint]) => h("label", { class: "choice" }, h("input", { type: "checkbox", name: k }), h("span", null, h("strong", null, label), hint && " " + hint)));
 	const deadline = h("input", { id: "deadline", type: "date" });
 	const title = h("input", { id: "title", maxlength: LIMITS.title });
 	const story = h("textarea", { id: "story", maxlength: LIMITS.story, rows: 4 });
@@ -58,15 +58,14 @@ export const makeView = async () => {
 	return {
 		title: "Make your own",
 		body: h("div", { class: "narrow" }, h("h1", { tabindex: "-1" }, "Make your own"),
-			h("p", { class: "lede" }, "Set it up, then send the link to your friends. Everyone starts from the same league."),
+			h("p", { class: "lede" }, "Choose a start and share the challenge link."),
 			h("form", { class: "make", onsubmit: submit },
 				h("section", null, h("h2", null, "Team"), field("base", "Starting point", base), field("team", "Team", team), preview),
 				h("section", null, h("h2", null, "Length and settings"),
 					h("div", { class: "field" }, h("label", { for: "seasons" }, "Seasons (1 to 10)"), h("div", { class: "row", role: "group", "aria-label": "Seasons" }, seasons, quick)),
 					field("difficulty", "Difficulty", difficulty), field("cap", "Salary cap", cap), field("deadline", "Deadline (optional)", deadline, "Results uploaded after this day are marked late.")),
 				h("fieldset", { class: "choices" }, h("legend", null, h("h2", null, "Restrictions")), checks),
-				h("section", null, h("h2", null, "Name it"), field("title", "Title (optional)", title), field("story", "Story (optional)", story)),
-				h("p", { class: "muted" }, "Scoring is the same for every challenge."),
+				h("section", null, h("h2", null, "Challenge details"), field("title", "Title (optional)", title), field("story", "Story (optional)", story)),
 				error, h("button", { class: "btn primary big" }, "Create challenge"))),
 	};
 };

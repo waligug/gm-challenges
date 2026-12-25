@@ -19,12 +19,13 @@ export const packResult = (r) => [
 	r.cid, r.pid, r.name, r.at, r.u, r.run.fired ? 1 : 0, r.run.futureRatio,
 	r.run.seasons.map((s) => ROW.map((k) => s[k] ?? null)),
 	r.trades.map((t) => [t.season, t.with, t.got, t.gave]),
+	...(r.start ? [[r.start.checked, r.start.matched]] : []),
 ];
 // Checks every value. Totals are never in the link; they are worked out from the seasons.
 export const unpackResult = (p, challenge, now = Date.now()) => {
-	if (!Array.isArray(p) || !challenge || p[0] !== challenge.id || !PID.test(p[1])) invalid();
+	if (!Array.isArray(p) || !challenge || p[0] !== challenge.id || typeof p[1] !== "string" || !PID.test(p[1])) invalid();
 	const [cid, pid, name, at, u, fired, futureRatio, rows, trades] = p;
-	if (!Array.isArray(rows) || !rows.length || rows.length > challenge.seasons || (fired !== 0 && fired !== 1) || (!fired && rows.length !== challenge.seasons)) invalid();
+	if (!Array.isArray(rows) || (!rows.length && !fired) || rows.length > challenge.seasons || (fired !== 0 && fired !== 1) || (!fired && rows.length !== challenge.seasons)) invalid();
 	const seasons = rows.map((r, i) => {
 		if (!Array.isArray(r) || r.length !== ROW.length) invalid();
 		const s = { season: challenge.firstSeason + i };
@@ -41,9 +42,15 @@ export const unpackResult = (p, challenge, now = Date.now()) => {
 	const text = (x) => cleanText(x, 60) || "Unknown";
 	const list = (x) => (Array.isArray(x) ? x.slice(0, 20).map(text) : invalid());
 	if (!Array.isArray(trades)) invalid();
+	let start;
+	if (p[9] !== undefined) {
+		if (!Array.isArray(p[9])) invalid();
+		const checked = num(p[9][0], 1, 100000), matched = num(p[9][1], 0, checked);
+		start = { checked, matched, ok: matched / checked >= 0.98 };
+	}
 	const time = (x) => Math.min(num(x, 1.6e12, 1e14), now + DAY);
 	return {
-		cid, pid, name: cleanText(name, LIMITS.name) || "No name", at: time(at), u: time(u),
+		...(start && { start }), cid, pid, name: cleanText(name, LIMITS.name) || "No name", at: time(at), u: time(u),
 		run: { seasons, futureRatio: num(futureRatio, 0, 100, false), fired: !!fired },
 		trades: trades.slice(0, 8).map((t) => (Array.isArray(t) ? { season: num(t[0], 1900, 5000), with: text(t[1]), got: list(t[2]), gave: list(t[3]) } : invalid())),
 	};
@@ -62,7 +69,7 @@ export class Store {
 			s = JSON.parse(this.storage.getItem(KEY));
 		} catch {}
 		if (!s || typeof s !== "object") s = {};
-		return { me: { pid: "", name: "", nameAt: 0, ...s.me }, results: s.results ?? {}, practice: s.practice ?? {}, customs: s.customs ?? {} };
+		return { me: { pid: "", name: "", nameAt: 0, ...s.me }, results: s.results ?? {}, practice: s.practice ?? {}, customs: s.customs ?? {}, started: s.started ?? {} };
 	}
 	// Always re-reads first, so a second tab can't undo what the first one saved
 	update(fn) {
@@ -97,7 +104,7 @@ export class Store {
 	}
 	// ---- my results
 	result(cid, pid) {
-		return this.read().results[cid]?.[pid] ?? null;
+		return PID.test(pid) ? this.read().results[cid]?.[pid] ?? null : null;
 	}
 	mine(cid) {
 		return this.result(cid, this.me.pid);
@@ -105,9 +112,9 @@ export class Store {
 	practice(cid) {
 		return this.read().practice[cid] ?? [];
 	}
-	#build(challenge, { run, trades }, now) {
+	#build(challenge, { run, trades, start }, now) {
 		const { pid, name } = this.me;
-		const rec = { cid: challenge.id, pid, name, at: now, u: now, run, trades };
+		const rec = { cid: challenge.id, pid, name, at: now, u: now, run, trades, start };
 		return unpackResult(packResult(rec), challenge, now); // same checks a friend's browser will make
 	}
 	saveOfficial(challenge, analysed, now = Date.now()) {
@@ -116,6 +123,7 @@ export class Store {
 		this.update((s) => {
 			const c = (s.results[challenge.id] ??= {});
 			if (c[rec.pid]) throw new Error("Your official result for this challenge is already in, and it can't be replaced.");
+			delete s.started[challenge.id];
 			c[rec.pid] = rec;
 		});
 		return rec;
@@ -123,6 +131,7 @@ export class Store {
 	savePractice(challenge, analysed, now = Date.now()) {
 		const rec = this.#build(challenge, analysed, now);
 		this.update((s) => {
+			delete s.started[challenge.id];
 			s.practice[challenge.id] = [rec, ...(s.practice[challenge.id] ?? [])].slice(0, PRACTICE_KEPT);
 		});
 		return rec;
@@ -134,9 +143,10 @@ export class Store {
 	canView(cid, pid) {
 		return pid === this.me.pid || this.unlocked(cid);
 	}
-	leaderboard(challenge) {
-		const all = Object.values(this.read().results[challenge.id] ?? {}), me = this.me.pid;
-		if (!this.unlocked(challenge.id)) return { unlocked: false, rows: all.map((r) => ({ pid: r.pid, name: r.name })).sort((a, b) => a.name.localeCompare(b.name)) };
+	leaderboard(challenge, state = this.read()) {
+		const results = state.results[challenge.id] ?? {}, me = state.me.pid;
+		const all = Object.values(results);
+		if (!results[me]) return { unlocked: false, rows: all.map((r) => ({ pid: r.pid, name: r.name })).sort((a, b) => a.name.localeCompare(b.name)) };
 		const rows = all.map((r) => ({ ...scored(r, challenge), isMe: r.pid === me })).sort((a, b) => compareResults(a, b) || a.at - b.at);
 		rows.forEach((r, i) => {
 			r.rank = i && compareResults(rows[i - 1], r) === 0 ? rows[i - 1].rank : i + 1;
@@ -188,13 +198,13 @@ export class Store {
 	backup() {
 		const s = this.read();
 		return {
-			k: "b", me: [s.me.pid, s.me.name, s.me.nameAt], d: Object.values(s.customs).map(packDef),
+			k: "b", started: s.started, me: [s.me.pid, s.me.name, s.me.nameAt], d: Object.values(s.customs).map(packDef),
 			x: Object.values(s.results).flatMap((c) => Object.values(c).map(packResult)),
 			p: Object.values(s.practice).flatMap((list) => list.map(packResult)),
 		};
 	}
 	restore(b, { bases, find, fromDef }, now = Date.now()) {
-		if (b?.k !== "b" || !Array.isArray(b.me) || !PID.test(b.me[0]) || ![b.d, b.x, b.p].every(Array.isArray)) throw new Error("That isn't a backup code from this site.");
+		if (b?.k !== "b" || !Array.isArray(b.me) || typeof b.me[0] !== "string" || !PID.test(b.me[0]) || ![b.d, b.x, b.p].every(Array.isArray)) throw new Error("That isn't a backup code from this site.");
 		const defs = new Map(), read = (list) => {
 			const out = [];
 			for (const p of list) {
@@ -213,6 +223,11 @@ export class Store {
 			defs.set(defId(def), def);
 		}
 		const results = read(b.x), practice = read(b.p);
+		const starts = Object.entries(b.started ?? {}).flatMap(([id, progress]) => {
+			const c = defs.has(id) ? fromDef(defs.get(id)) : find(id);
+			if (!c) return [];
+			return [[c.id, { played: num(progress?.played, 0, c.seasons), at: num(progress?.at, 1.6e12, now + DAY) }]];
+		});
 		return this.update((s) => {
 			const oldPid = s.me.pid, pid = b.me[0];
 			// This device takes on the backup's identity. If both have an official result, the earlier upload counts.
@@ -235,6 +250,9 @@ export class Store {
 				s.practice[r.cid] = list.sort((x, y) => y.at - x.at).slice(0, PRACTICE_KEPT);
 			}
 			for (const [id, d] of defs) s.customs[id] = d;
+			for (const [id, progress] of starts) {
+				if (!s.results[id]?.[pid] && progress.at > (s.started[id]?.at ?? 0)) s.started[id] = progress;
+			}
 			return { results: results.length, practice: practice.length };
 		});
 	}

@@ -90,18 +90,36 @@ export const saveBlob = (blob, name) => {
 };
 export const slug = (text) => text.normalize("NFD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "challenge";
 
-// One worker per job, so a huge file's memory is released when it ends
-export const runJob = (message, onStatus, signal) => new Promise((resolve, reject) => {
+// Keep the parsed league in one worker until both open and score finish.
+export const runJob = async (message, onStatus, signal, next) => {
 	const worker = new Worker(new URL("worker.js", ROOT), { type: "module" });
-	const end = (fn, value) => {
+	const send = (job) => new Promise((resolve, reject) => {
+		signal.throwIfAborted();
+		signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+		worker.onmessage = ({ data }) => {
+			if (data.status) onStatus(data.status);
+			else if (data.error) reject(new Error(data.error));
+			else resolve(data.result);
+		};
+		worker.onerror = (e) => {
+			e.preventDefault();
+			reject(new Error("Couldn't read the league. Try another export or update your browser."));
+		};
+		worker.postMessage(job);
+	});
+	try {
+		const first = await send(message);
+		return next ? await send(next(first)) : first;
+	} finally {
 		worker.terminate();
-		fn(value);
-	};
-	signal?.addEventListener("abort", () => end(reject, new DOMException("Cancelled", "AbortError")));
-	worker.onmessage = ({ data }) => (data.status ? onStatus(data.status) : data.error ? end(reject, new Error(data.error)) : end(resolve, data.result));
-	worker.onerror = (e) => {
-		e.preventDefault();
-		end(reject, new Error("That didn't work in this browser. Try an up-to-date Chrome, Firefox, Edge or Safari on a computer."));
-	};
-	worker.postMessage(message);
-});
+	}
+};
+
+export const startCheck = (start) => start && h("p", { class: start.ok ? "proof" : "error" },
+	`${start.ok ? "Same start confirmed" : "Different start"}: ${start.matched} of ${start.checked} players match.`);
+export const started = (c) => store.read().started[c.id];
+export const markStarted = (c, played = 0) => {
+	try {
+		store.update((s) => { s.started[c.id] = { at: Date.now(), played }; });
+	} catch (e) { toast(e.message); }
+};

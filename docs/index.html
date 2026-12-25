@@ -6,18 +6,25 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>GM Challenges</title>
 <meta name="description" content="Rebuild the same Basketball GM team as your friends and compare scores.">
-<meta name="theme-color" content="#0c0f14">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#003592">
+<meta name="color-scheme" content="light">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
 <button id="skip" class="btn" type="button">Skip to content</button>
-<header class="top">
-<a class="brand" href="#/">GM Challenges</a>
-<nav aria-label="Main"><a href="#/scoring">Scoring</a><a href="#/you" id="you-link">You</a></nav>
+<header>
+<div class="mast">
+<a class="brand" href="#/" aria-label="GM Challenges home"><img src="favicon.svg" alt=""><span>GM Challenges</span></a>
+<button class="upload" id="upload" type="button" disabled><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M10 14V2m-6 6 6-6 6 6M2 12v6h16v-6"/></svg>Upload<span> league</span></button>
+<input type="file" hidden id="league-file" aria-label="Finished league" accept=".json,.gz,application/json,application/gzip">
+</div>
+<nav aria-label="Main">
+<a href="#/">Challenges</a><a href="#/standings">Compare</a><a href="#/make">Make<span> your own</span></a><a href="#/scoring">Scoring</a><a href="#/you" id="you-link">You</a>
+</nav>
 </header>
+<dialog id="review" aria-labelledby="upload-title"></dialog>
 <main id="main" tabindex="-1"><p class="status busy">Loading challenges</p><noscript>This site needs JavaScript.</noscript></main>
 <footer>An unofficial fan project. Not affiliated with ZenGM or the NBA.</footer>
 <div id="toast" role="status"></div>

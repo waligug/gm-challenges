@@ -34,11 +34,10 @@ export const go = async (page, hash) => {
 	await page.evaluate((x) => (location.hash = x), hash);
 	await page.waitForTimeout(150);
 };
-export const upload = async (page, id, file, { name, practice } = {}) => {
-	await go(page, `#/challenge/${id}`);
-	if (practice && (await page.getByRole("radio", { name: /Practice/ }).count())) await page.getByRole("radio", { name: /Practice/ }).check();
-	if (name) await page.getByLabel("Your name on the leaderboard").fill(name);
+export const upload = async (page, file, { name, practice } = {}) => {
 	await page.locator("#league-file").setInputFiles(fixture(file));
+	if (name) await page.getByLabel("Leaderboard name").fill(name);
+	if (practice || name) await page.getByRole("button", { name: practice ? "Save as practice" : "Save official score" }).click();
 };
 // What a Copy button puts on the clipboard
 export const copied = async (page, button) => {
@@ -49,11 +48,22 @@ export const copied = async (page, button) => {
 	await page.getByRole("button", { name: button }).click();
 	return (await page.waitForFunction(() => window.__copied)).jsonValue();
 };
-export const seedFriend = async (open, id, file, name) => {
+export const seedFriend = async (open, file, name) => {
 	const p = await open();
-	await upload(p, id, file, { name });
-	await p.locator(".bigscore").waitFor();
+	await upload(p, file, { name });
+	await p.locator(".result .bigscore").waitFor();
 	const link = await copied(p, "Share result");
 	await p.context().close();
 	return link;
 };
+
+
+// Give two GMs a second matchup, with their season lines reversed.
+export const splitSeries = (page) => page.evaluate(async () => {
+	const { store, find, context } = await import("./site.js");
+	const first = find("fix-luka"), second = find("fix-brooklyn");
+	const rows = store.leaderboard(first).rows;
+	const ann = rows.find(r => r.isMe), bob = rows.find(r => r.name === "Bob");
+	store.saveOfficial(second, bob);
+	store.importBundle(store.bundle(second, [{...bob, cid:second.id, run:ann.run}]), context());
+});

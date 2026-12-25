@@ -1,7 +1,6 @@
 // node tests/real.mjs   The real docs/data and docs/leagues: every challenge opens, and a custom league builds.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { go, run } from "./browser.mjs";
@@ -9,11 +8,14 @@ import { go, run } from "./browser.mjs";
 await run({ real: true }, async ({ open, url }) => {
 	const page = await open({ width: 390, height: 844 });
 	const list = await page.evaluate(() => fetch("data/scenarios.json").then((r) => r.json()));
-	assert.equal(await page.locator(".card").count(), list.length);
+	assert.equal(await page.locator(".card, .feature").count(), list.length);
 	await page.screenshot({ path: `${import.meta.dirname}/shots/real-home-phone.png` });
 	for (const c of list) {
 		await go(page, `#/challenge/${c.id}`);
 		assert.equal(await page.locator("h1").innerText(), c.title);
+		const play = page.locator(".play");
+		assert.equal(await play.getAttribute("target"), "_blank");
+		assert.equal(await play.getAttribute("href"), "https://play.basketball-gm.com/new_league#url=" + encodeURIComponent(url + c.file));
 		const text = await page.locator("main").innerText();
 		assert.ok(!/undefined|NaN|\[object/.test(text), c.id);
 		assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${c.id} overflows`);
@@ -22,19 +24,29 @@ await run({ real: true }, async ({ open, url }) => {
 	// a fresh, unplayed real league, padded to 60 MB like a long save
 	const fresh = JSON.parse(gunzipSync(readFileSync(new URL(`../docs/${list[0].file}`, import.meta.url))));
 	fresh.padding = Array.from({ length: 600_000 }, (_, i) => ({ i, text: "x".repeat(80) }));
-	const big = join(mkdtempSync(join(tmpdir(), "gmc-")), "big.json");
+	mkdirSync(join(import.meta.dirname,"shots"), {recursive:true});
+	const big = join(import.meta.dirname, "shots", "big.json");
 	writeFileSync(big, JSON.stringify(fresh));
 	await go(page, `#/challenge/${list[0].id}`);
 	await page.setViewportSize({ width: 1280, height: 850 });
 	await page.screenshot({ path: `${import.meta.dirname}/shots/real-challenge-desktop.png`, fullPage: true });
 	await page.setViewportSize({ width: 390, height: 844 });
-	await page.getByRole("radio", { name: /Practice/ }).check();
 	const t = Date.now();
 	await page.locator("#league-file").setInputFiles(big);
 	await page.locator(".status.busy").waitFor();
 	await page.getByText("No finished season yet").waitFor();
 	console.log(`${Math.round(statSync(big).size / 1e6)} MB file read in ${Date.now() - t} ms`);
 	rmSync(big);
+	await page.keyboard.press("Escape");
+	for (const id of ["luka-dal", "mj-chi", "giannis-mil", "nets-bkn"]) {
+		const file = join(import.meta.dirname, "../../livetest/live-" + id + ".json.gz");
+		if (!existsSync(file)) continue;
+		await page.locator("#league-file").setInputFiles(file);
+		await page.locator("dialog .proof").waitFor();
+		await page.getByRole("button", {name:"Save official score"}).waitFor();
+		console.log(id, await page.locator("dialog .proof").textContent());
+		await page.keyboard.press("Escape");
+	}
 	await go(page, "#/make");
 	const bases = await page.locator("#base option").count();
 	await page.getByRole("button", { name: "Create challenge" }).click();
@@ -43,6 +55,7 @@ await run({ real: true }, async ({ open, url }) => {
 	await page.getByRole("button", { name: "Download league file" }).click();
 	const d = JSON.parse(gunzipSync(readFileSync(await (await file).path())));
 	assert.match(d.gameAttributes.gmcId, /^c-/);
+	assert.equal(d.gameAttributes.gmcDef.n, 5);
 	assert.ok(d.players.length > 300);
 	console.log(`${list.length} challenges, ${bases} starting points`);
 });

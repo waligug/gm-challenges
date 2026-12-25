@@ -1,64 +1,16 @@
 import { LABELS, MAX } from "./lib/score.js";
 import { decode } from "./codec.js";
 import { LIMITS, unpackDef } from "./challenge.js";
-import { scored } from "./store.js";
-import { fixed, h, ordinal, plural, teamVars } from "./dom.js";
-import { backupCode, context, copyButton, customChallenges, find, loadData, readBackup, site, store, teamCount, toast } from "./site.js";
+import { h, plural } from "./dom.js";
+import { backupCode, context, copyButton, find, loadData, readBackup, site, store, toast } from "./site.js";
 import { challengeView } from "./view-challenge.js";
 import { compareView, resultView } from "./view-result.js";
 import { makeView } from "./view-make.js";
+import { homeView, resetFilters } from "./home.js";
+import { standingsView } from "./board.js";
+import { enableUpload } from "./upload.js";
 
 export const message = (title, text, action) => ({ title, body: h("div", { class: "narrow message" }, h("h1", { tabindex: "-1" }, title), h("p", { class: "lede" }, text), action) });
-
-// ---- home
-const filter = { era: "all", q: "" };
-const ERAS = [["all", "All"], ["recent", "Recent trades"], ["classic", "Classics"]];
-const plain = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-
-const card = (c) => {
-	const mine = store.mine(c.id), best = Math.max(...store.practice(c.id).map((r) => scored(r, c).total));
-	const friends = store.leaderboard(c).rows.filter((r) => r.pid !== store.me.pid).length;
-	const m = mine && scored(mine, c);
-	return h("li", null, h("a", { class: "card", href: `#/challenge/${c.id}`, vars: teamVars(c.colors) },
-		h("span", { class: "bug" }, c.abbrev),
-		h("span", { class: "card-body" }, h("h2", null, c.title), h("span", { class: "card-team" }, `${c.team}, ${c.year}`), c.tagline && h("span", { class: "card-tag" }, c.tagline),
-			h("span", { class: "card-foot" }, h("span", null, `Starts ${ordinal(c.startRank)} of ${teamCount(c)}`), friends > 0 && h("span", null, `${plural(friends, "friend")} finished`))),
-		m ? h("span", { class: "card-score" }, h("strong", null, fixed(m.total)), h("small", null, m.fired ? "Fired" : m.grade))
-			: best > -Infinity && h("span", { class: "card-score practice" }, h("strong", null, fixed(best)), h("small", null, "Practice"))));
-};
-
-const homeView = async () => {
-	const customs = customChallenges(), all = [...customs, ...site.scenarios];
-	const eras = customs.length ? [...ERAS, ["custom", "Custom"]] : ERAS;
-	if (!eras.some((e) => e[0] === filter.era)) filter.era = "all";
-	const list = h("ul", { class: "cards" }), count = h("p", { class: "sr", role: "status" });
-	const none = h("p", { class: "muted" }, "Nothing matches that search.");
-	const draw = () => {
-		const words = plain(filter.q).split(/\s+/).filter(Boolean);
-		const shown = all.filter((c) => (filter.era === "all" || c.era === filter.era) && words.every((w) => plain([c.title, c.team, c.abbrev, c.year, c.tagline, ...(c.stars ?? []).map((p) => p.name)].join(" ")).includes(w)));
-		list.replaceChildren(...shown.map(card));
-		none.hidden = shown.length > 0;
-		count.textContent = plural(shown.length, "challenge");
-		for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.era === filter.era));
-	};
-	const buttons = eras.map(([id, label]) => h("button", { type: "button", class: "chip", "data-era": id, onclick: () => {
-		filter.era = id;
-		draw();
-	} }, label));
-	draw();
-	return {
-		title: "",
-		body: h("div", { class: "home" }, h("header", { class: "homehead" },
-			h("h1", { tabindex: "-1" }, "Pick a challenge"),
-			h("p", { class: "lede" }, "Rebuild the same team as your friends in Basketball GM, then upload your league for a score out of 100."),
-			h("a", { class: "btn primary", href: "#/make" }, "Make your own")),
-		h("div", { class: "filters" }, h("div", { class: "chips", role: "group", "aria-label": "Filter challenges" }, buttons),
-			h("input", { type: "search", "aria-label": "Search challenges", placeholder: "Team, player or year", value: filter.q, oninput: (e) => {
-				filter.q = e.target.value;
-				draw();
-			} })), count, list, none),
-	};
-};
 
 // ---- links from friends
 const importView = async (payload) => {
@@ -67,7 +19,7 @@ const importView = async (payload) => {
 	if (one && store.canView(cid, one.pid) && store.result(cid, one.pid)) return { redirect: `#/result/${cid}/${one.pid}` };
 	const names = out.added.map((r) => r.name);
 	const who = names.length === 1 ? `${names[0]} has` : names.length ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)} have` : null;
-	site.flash = who ? `${who} finished this challenge.${store.unlocked(cid) ? "" : " Play it yourself to see the score."}` : "You already had everything in that link.";
+	site.flash = who ? `${who} finished this challenge.` : "You already had everything in that link.";
 	return { redirect: `#/challenge/${c.id}` };
 };
 const customView = async (payload, ctx) => {
@@ -82,8 +34,8 @@ const youView = async () => {
 	const error = h("p", { class: "status error", role: "alert" });
 	return {
 		title: "You",
-		body: h("div", { class: "narrow" }, h("h1", { tabindex: "-1" }, "You"),
-			h("section", null, h("h2", null, "Name"), h("form", { class: "inline", onsubmit: (e) => {
+		body: h("div", { class: "narrow" }, h("h1", { tabindex: "-1" }, "Your profile"),
+			store.me.name && h("section", null, h("h2", null, "Name"), h("form", { class: "inline", onsubmit: (e) => {
 				e.preventDefault();
 				try {
 					store.setName(name.value);
@@ -93,8 +45,8 @@ const youView = async () => {
 					toast(err.message);
 				}
 			} }, h("label", { for: "name", class: "sr" }, "Your name"), name, h("button", { class: "btn" }, "Save"))),
-			h("section", null, h("h2", null, "Move to another device"),
-				h("p", null, "Your results are saved only in this browser. A backup code carries your name, results, practice runs and custom challenges."),
+			h("section", null, h("h2", null, "Backup and restore"),
+				h("p", null, "Scores live in this browser. A backup includes your name, results, practice runs and custom challenges."),
 				copyButton("Copy backup code", backupCode, "Backup code copied"),
 				h("form", { class: "restore", onsubmit: async (e) => {
 					e.preventDefault();
@@ -102,8 +54,7 @@ const youView = async () => {
 					try {
 						const n = store.restore(await readBackup(code.value), context());
 						code.value = "";
-						name.value = store.me.name;
-						header();
+						await route();
 						toast(`Restored ${plural(n.results, "result")} and ${plural(n.practice, "practice run")}`);
 					} catch (err) {
 						error.textContent = err.message;
@@ -119,25 +70,24 @@ const scoringView = async () => {
 	return {
 		title: "How scoring works",
 		body: h("div", { class: "narrow scoring" }, h("h1", { tabindex: "-1" }, "How scoring works"),
-			p("Every run gets a score from 0 to 100, added up from five parts. Winning is worth the most."),
-			cat("record", p("Each season is scored on win percentage. Winning 20% of your games or fewer earns nothing, 80% or more earns full marks, and it's a straight line in between. That's about 16 and 66 wins in an 82-game season. Your seasons are averaged.")),
-			cat("playoffs", p("Each season's playoff run has a value, and the values are averaged. With four rounds:"),
-				h("table", { class: "values" }, h("tbody", null, [["Missed the playoffs", "0"], ["Lost in round 1", "0.10"], ["Lost in round 2", "0.25"], ["Lost in the conference finals", "0.40"], ["Lost in the Finals", "0.55"], ["Won the title", "1.00"]].map(([a, b]) => h("tr", null, h("th", { scope: "row" }, a), h("td", null, b))))),
-				p("An average of 0.80 or better gets all 35 points, so you don't need a title every year.")),
-			cat("rating", p("Uses the game's team rating at the end of your last regular season. Up to 10 points for how good the team is: nothing at a rating of 30 or below, full marks at 80. Up to 5 more for improvement: nothing if you're 10 or more below where you started, full marks at 30 above.")),
-			cat("future", p("Compares your young players and draft picks with the rest of the league when you export. League average is 5 points and twice the average is 10. Players count fully up to age 22 and fade to nothing at 29. A first-round pick counts far more than a second.")),
-			cat("finances", p("Up to 5 points for average yearly profit: nothing if you lose $10M a year, full marks for making $80M. Those amounts are for a $90M salary cap and scale with the cap in your league. Up to 5 more for revenue in your last season: nothing at 75% of the league average, full marks at 145%.")),
-			h("section", null, h("h2", null, "Getting fired"), p("You keep what you earned for the regular season and playoffs, but every season you didn't play counts as zero. Team rating, future and finances all score zero. On the leaderboard, anyone fired ranks below everyone who finished.")),
-			h("section", null, h("h2", null, "Par"), p("Par is the average score when the computer runs that team for the same number of seasons, with normal difficulty and no extra rules. Beat it and you did better than the game's own GM. Some teams don't have a par yet.")),
-			h("section", null, h("h2", null, "Luck"), p("Everyone starts from the same league, but injuries, player growth and the draft lottery play out differently each time. Two people making the same moves won't get the same score.")),
-			h("section", null, h("h2", null, "Checks"), p("When you upload, the site checks that the league came from this challenge, that you ran the right team, that the rules and difficulty weren't loosened, and that God Mode and forced wins weren't used."),
-				p("It can't tell if someone replayed a season from a backup or edited a file or link. Friends' results live in each person's browser, and official runs are on the honor system."))),
+			p("Five categories add up to 100 points. Values scale evenly between the limits below."),
+			cat("record", p("Average your season scores. Each is worth zero at 20% wins or less and 30 points at 80% or more.")),
+			cat("playoffs", p("Average these values across seasons. An average of 0.80 earns all 35 points."),
+				h("table", null, h("tbody", null, [["Missed playoffs", "0"], ["First round", "0.10"], ["Second round", "0.25"], ["Conference finals", "0.40"], ["Finals", "0.55"], ["Champions", "1.00"]].map(([a,b]) => h("tr", null, h("th", { scope: "row" }, a), h("td", null, b)))))),
+			cat("rating", p("Your final regular season rating earns up to 10 points, from 30 to 80. Improvement earns up to 5 more, from 10 below your starting rating to 30 above.")),
+			cat("future", p("Young players and draft picks at export earn 5 points at league average and 10 at twice the average. Players count fully through age 22 and fade to zero at 29. First-round picks count more.")),
+			cat("finances", p("Average yearly profit earns up to 5 points, from a $10M loss to an $80M profit at a $90M cap. The range scales with the cap. Final season revenue earns up to 5 more, from 75% to 145% of league average.")),
+			h("section", null, h("h2", null, "Getting fired"), p("Only regular season and playoff points count. Unplayed seasons score zero. Finishers always rank higher.")),
+			h("section", null, h("h2", null, "Par"), p("The computer's average score for that team and length on Normal with no extra rules. Injuries, player growth and draft lotteries vary.")),
+			h("section", null, h("h2", null, "Official runs"), p("We compare starting players, team and settings, and check for God Mode and forced wins. Replays and file edits can slip through. Play on the honor system."))),
 	};
 };
 
 // ---- router
 export const header = () => {
-	document.getElementById("you-link").textContent = store.me.name || "You";
+	const link = document.getElementById("you-link");
+	link.textContent = store.me.name || "You";
+	link.title = "Profile and backup";
 };
 let current = null, first = true;
 const route = async () => {
@@ -157,6 +107,7 @@ const route = async () => {
 		else if (page === "result") view = await resultView(rest[0], "official", rest[1], ctx.flash);
 		else if (page === "practice") view = await resultView(rest[0], "practice", rest[1], ctx.flash);
 		else if (page === "compare") view = await compareView(...rest);
+		else if (page === "standings") view = standingsView();
 		else if (page === "make") view = await makeView();
 		else if (page === "scoring") view = await scoringView();
 		else if (page === "you") view = await youView();
@@ -170,6 +121,10 @@ const route = async () => {
 		return route();
 	}
 	header();
+	for (const a of document.querySelectorAll("nav a")) {
+		if (a.hash === "#/" + page) a.setAttribute("aria-current", "page");
+		else a.removeAttribute("aria-current");
+	}
 	main.replaceChildren(view.body);
 	document.title = view.title ? `${view.title} | GM Challenges` : "GM Challenges";
 	if (!first) {
@@ -186,10 +141,15 @@ const start = async () => {
 		document.getElementById("main").replaceChildren(message("The challenges didn't load", "Check your connection and try again.", h("button", { type: "button", class: "btn primary", onclick: () => location.reload() }, "Try again")).body);
 		return;
 	}
+	enableUpload();
+	addEventListener("progresschange", () => {
+		resetFilters();
+		if (/^(#\/?|#\/challenge\/.*|#\/custom\/.*)?$/.test(location.hash)) route();
+	});
 	addEventListener("hashchange", route);
 	route();
 };
 document.getElementById("skip").addEventListener("click", () => document.getElementById("main").focus());
-// A file dropped just outside the box shouldn't navigate away from the page
+// Prevent the browser opening dropped files.
 for (const type of ["dragover", "drop"]) addEventListener(type, (e) => e.preventDefault());
 start();

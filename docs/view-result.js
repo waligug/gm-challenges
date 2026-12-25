@@ -2,11 +2,11 @@ import { playoffLabel } from "./lib/score.js";
 import { scored } from "./store.js";
 import { lineChart } from "./charts.js";
 import { resultCard } from "./card.js";
-import { fixed, h, money, plural, record, reducedMotion, teamVars } from "./dom.js";
-import { copyButton, find, parFor, resultLink, saveBlob, slug, store, toast } from "./site.js";
+import { fixed, h, money, plural, record, teamVars } from "./dom.js";
+import { copyButton, find, parFor, resultLink, saveBlob, slug, startCheck, store, toast } from "./site.js";
 import { message } from "./app.js";
 
-export const slab = (c) => h("span", { class: "slab", "aria-hidden": "true" }, c.abbrev);
+import { boxScore, leaderboard } from "./board.js";
 const profit = (r) => r.revenue - r.expense;
 const titles = (r) => r.run.seasons.filter((x) => playoffLabel(x) === "Champions").length;
 export const parText = (total, par) => {
@@ -17,22 +17,8 @@ const outcome = (r) => {
 	const n = titles(r), run = r.run.fired ? `Fired after ${plural(r.run.seasons.length, "season")}` : `Finished ${plural(r.run.seasons.length, "season")}`;
 	return n ? `${run}, ${plural(n, "title")}` : run;
 };
-const countUp = (total) => {
-	const shown = h("span", { "aria-hidden": "true" }, fixed(total));
-	if (!reducedMotion()) {
-		const t0 = performance.now();
-		const step = (t) => {
-			const p = Math.min(1, Math.max(0, (t - t0) / 1100));
-			shown.textContent = fixed(total * (1 - (1 - p) ** 3));
-			if (p < 1) requestAnimationFrame(step);
-		};
-		step(t0);
-	}
-	return h("p", { class: "bigscore" }, shown, h("span", { class: "sr" }, `${fixed(total)} out of 100`));
-};
-
 export const scoreBlock = (r, par) => h("div", { class: "scoreblock" },
-	countUp(r.total),
+	h("strong", { class: "bigscore" }, fixed(r.total), h("small", null, " / 100")),
 	h("div", null,
 		h("p", { class: "grade" }, h("span", { class: "sr" }, "Grade "), r.grade),
 		par !== null && h("p", { class: r.total >= par ? "par good" : "par bad" }, parText(r.total, par))));
@@ -76,7 +62,7 @@ export const resultView = async (cid, which, id, flash) => {
 	const practice = which === "practice";
 	if (!practice && !store.canView(cid, id)) return blockedView(c, rec);
 	const r = scored(rec, c), par = parFor(c), vars = teamVars(c.colors);
-	const others = practice ? [] : store.leaderboard(c).rows.filter((x) => x.pid !== id);
+
 	const image = h("button", {
 		type: "button", class: "btn",
 		onclick: async () => {
@@ -89,45 +75,33 @@ export const resultView = async (cid, which, id, flash) => {
 	}, "Download image");
 	return {
 		title: `${r.name || "Practice"}: ${c.title}`,
-		body: h("div", { class: "team result", vars },
-			h("header", { class: "hero" },
-				slab(c), h("a", { class: "back", href: `#/challenge/${cid}` }, c.title),
-				h("h1", { tabindex: "-1" }, practice ? "Practice run" : r.name || "No name"),
-				h("p", { class: "lede" }, outcome(r), r.late && h("span", { class: "tag" }, "Late")),
+		body: h("div", { class: "result", vars },
+			h("header", { class: "summary" },
+				h("div", null, h("a", { href: `#/challenge/${cid}` }, c.title),
+					h("h1", { tabindex: -1 }, practice ? "Practice run" : r.name),
+					outcome(r), r.late && " (late)"),
 				scoreBlock(r, par),
-				h("div", { class: "actions" }, !practice && copyButton("Share result", () => resultLink(c, [rec]), "Link copied", "btn primary"), image),
-				others.length > 0 && h("form", { class: "comparepick", onsubmit: (e) => {
-					e.preventDefault();
-					location.hash = `#/compare/${cid}/${id}/${e.target.elements.other.value}`;
-				} }, h("label", { for: "other" }, "Compare with"), h("select", { id: "other", name: "other" }, others.map((o) => h("option", { value: o.pid }, o.name || "No name"))), h("button", { class: "btn" }, "Compare"))),
+				h("div", { class: "actions" }, !practice && copyButton("Share result", () => resultLink(c, [rec]), "Link copied", "btn primary"), image)),
+			startCheck(r.start),
 			flash && h("p", { class: "notice", role: "status" }, flash),
-			h("div", { class: "flow" }, breakdown(r, c))),
+			!practice && leaderboard(c),
+			practice ? h("div", { class: "flow" }, breakdown(r, c)) : h("details", { class: "details" },
+				h("summary", null, r.name + " · Grades, seasons, charts and trades"),
+				h("div", { class: "flow" }, breakdown(r, c)))),
 	};
 };
 
 export const compareView = async (cid, a, b) => {
-	const c = find(cid), recs = [a, b].map((p) => store.result(cid, p));
-	if (!c || recs.some((r) => !r)) return message("Result not found", "One of these results isn't saved on this device.", h("a", { class: "btn", href: "#/" }, "All challenges"));
-	if (!store.unlocked(cid)) return blockedView(c, recs.find((r) => r.pid !== store.me.pid));
-	const [p, q] = recs.map((r) => scored(r, c));
-	const win = (x, y) => (x > y ? "win" : null);
-	const row = (label, x, y, show, better = true) => h("tr", null, h("td", { class: better ? win(x, y) : null }, show(x)), h("th", { scope: "row" }, label), h("td", { class: better ? win(y, x) : null }, show(y)));
-	const count = Math.max(p.run.seasons.length, q.run.seasons.length);
-	const cell = (x) => (x ? [h("strong", null, record(x)), h("span", null, playoffLabel(x))] : "Fired");
-	const wins = (r) => r.run.seasons.reduce((n, x) => n + x.won, 0);
-	const total = (r) => r.run.seasons.reduce((n, x) => n + profit(x), 0);
-	const heads = () => h("thead", null, h("tr", null, h("th", { scope: "col" }, p.name || "No name"), h("td", null), h("th", { scope: "col" }, q.name || "No name")));
+	const c = find(cid);
+	const { unlocked, rows } = c ? store.leaderboard(c) : {};
+	const pair = [a, b].map((id) => rows?.find((p) => p.pid === id));
+	if (!pair.every(Boolean)) return message("Result not found", "Open both result links on this device.", h("a", { href: "#/" }, "All challenges"));
+	if (!unlocked) return blockedView(c, pair[0]);
 	return {
-		title: `${p.name} and ${q.name}: ${c.title}`,
-		body: h("div", { class: "team compare", vars: teamVars(c.colors) },
-			h("header", { class: "hero" }, h("a", { class: "back", href: `#/challenge/${cid}` }, c.title), h("h1", { tabindex: "-1" }, "Side by side"),
-				h("div", { class: "versus" }, [p, q].map((r) => h("a", { href: `#/result/${cid}/${r.pid}` },
-					h("span", { class: "vs-name" }, r.name || "No name"), h("span", { class: "vs-score" }, fixed(r.total)), h("span", { class: "vs-note" }, `Grade ${r.grade}. ${outcome(r)}`))))),
-			h("div", { class: "flow" },
-				h("section", null, h("h2", null, "Score by category"), h("table", { class: "duel" }, heads(), h("tbody", null,
-					Object.keys(p.categories).map((k) => row(`${p.categories[k].label} (${p.categories[k].max})`, p.categories[k].points, q.categories[k].points, fixed)),
-					row("Wins", wins(p), wins(q), String), row("Titles", titles(p), titles(q), String), row("Total profit", total(p), total(q), money)))),
-				h("section", null, h("h2", null, "Season by season"), h("table", { class: "duel years" }, heads(), h("tbody", null,
-					Array.from({ length: count }, (_, i) => row(String(c.firstSeason + i), p.run.seasons[i], q.run.seasons[i], cell, false))))))),
+		title: c.title,
+		body: h("div", { class: "narrow" },
+			h("h1", { tabindex: -1 }, c.title),
+			h("p", null, c.team, " / ", c.year),
+			boxScore(c, pair, true)),
 	};
 };

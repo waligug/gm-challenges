@@ -2,7 +2,7 @@
 import { MAX } from "./lib/score.js";
 import { fixed, record } from "./dom.js";
 
-const FONT = '"Avenir Next Condensed","Bahnschrift Condensed","Bahnschrift","Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif';
+const FONT = 'Arial, sans-serif';
 
 export const resultCard = ({ challenge, result, par, vars, detail }) => new Promise((resolve, reject) => {
 	const c = document.createElement("canvas");
@@ -21,41 +21,35 @@ export const resultCard = ({ challenge, result, par, vars, detail }) => new Prom
 		}
 		x.fillText(t, px, py);
 	};
-	x.fillStyle = "#0c0f14";
-	x.fillRect(0, 0, 1200, 630);
-	x.fillStyle = vars.team;
-	x.beginPath();
-	x.moveTo(0, 0);
-	x.lineTo(470, 0);
-	x.lineTo(380, 630);
-	x.lineTo(0, 630);
-	x.fill();
-	x.fillStyle = vars.accent;
-	x.beginPath();
-	x.moveTo(470, 0);
-	x.lineTo(482, 0);
-	x.lineTo(392, 630);
-	x.lineTo(380, 630);
-	x.fill();
-	const on = { color: vars["on-team"] };
-	text(challenge.abbrev, 48, 96, 64, { ...on, max: 320 });
-	text(fixed(result.total), 40, 360, 190, { ...on, max: 345 });
-	text(`Grade ${result.grade}`, 48, 440, 52, on);
-	if (par !== null) text(`Par ${fixed(par)}`, 48, 500, 36, { ...on, weight: 400 });
-	text(result.name, 530, 92, 60, { max: 620 });
-	text(challenge.title, 530, 148, 38, { max: 620, weight: 400, color: vars.accent });
-	text(detail, 530, 200, 28, { max: 620, weight: 400, color: "#a3adbb" });
+	const rect = (color, left, top, w, h) => {
+		x.fillStyle = color;
+		x.fillRect(left, top, w, h);
+	};
+	const navy = "#003285", red = "#bc111a", ink = "#06182e";
+	const on = { color: vars["on-team"], align: "center" };
+	rect(navy, 0, 0, 1200, 630);
+	rect("#fff", 20, 20, 1160, 590);
+	rect("#060606", 20, 20, 1160, 65);
+	text("GM CHALLENGES", 44, 66, 39, { weight: "italic 900" });
+	text(challenge.title, 1150, 64, 34, { align: "right", max: 730 });
+	rect(vars.team, 36, 101, 360, 492);
+	rect(vars.team2, 36, 202, 360, 10);
+	rect(vars.team2, 36, 479, 360, 10);
+	text(challenge.abbrev + "  /  " + challenge.year, 216, 170, 42, { ...on, max: 330 });
+	text(fixed(result.total), 216, 366, 152, { ...on, max: 327 });
+	text("Grade " + result.grade, 216, 437, 42, on);
+	text(par === null ? "Out of 100" : "Par " + fixed(par), 216, 555, 36, on);
+	text(result.name === "No name" ? "Practice" : result.name, 424, 161, 60, { max: 720, color: red });
+	text(detail, 424, 207, 26, { max: 730, weight: 400, color: ink });
 	Object.entries(result.categories).forEach(([k, cat], i) => {
-		const y = 262 + i * 58;
-		text(cat.label, 530, y, 28, { weight: 400, max: 215 });
-		x.fillStyle = "#2a3240";
-		x.fillRect(760, y - 20, 290, 20);
-		x.fillStyle = vars.accent;
-		x.fillRect(760, y - 20, 290 * Math.min(1, Math.max(0, cat.points / MAX[k])), 20);
-		text(`${fixed(cat.points)}/${cat.max}`, 1150, y, 28, { align: "right" });
+		const y = 233 + i * 59;
+		rect(i % 2 ? "#e8f3ff" : "#c7e4ff", 420, y, 742, 58);
+		text(cat.label, 436, y + 39, 26, { max: 225, color: ink });
+		rect("#fff", 680, y + 18, 321, 23);
+		rect(navy, 680, y + 18, 321 * cat.points / MAX[k], 23);
+		text(`${fixed(cat.points)} / ${cat.max}`, 1148, y + 39, 26, { align: "right", color: ink });
 	});
-	const rows = result.run.seasons, best = [...rows].sort((a, b) => b.won - a.won)[0];
-	text(`Best season: ${record(best)} in ${best.season}`, 530, 580, 28, { weight: 400, color: "#a3adbb", max: 400 });
-	text("GM Challenges", 1150, 580, 28, { align: "right" });
+	const best = [...result.run.seasons].sort((a, b) => b.won - a.won)[0];
+	if (best) text(`Best season: ${record(best)} in ${best.season}`, 424, 577, 27, { color: navy });
 	c.toBlob((b) => (b ? resolve(b) : reject(new Error("The image couldn't be made."))), "image/png");
 });
