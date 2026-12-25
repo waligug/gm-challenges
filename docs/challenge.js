@@ -12,6 +12,21 @@ export const RESTRICTIONS = [
 	["challengeFiredLuxuryTax", "Fired if you pay the luxury tax", "Has no effect with a hard cap."],
 	["challengeFiredMissPlayoffs", "Fired if you miss the playoffs", ""],
 ];
+export const specialRules = (rules) => [
+	rules.salaryCapType !== "soft" && CAPS.find(([, v]) => v === rules.salaryCapType)[0].toLowerCase(),
+	rules.difficulty !== 0 && DIFFICULTIES.find(([, v]) => v === rules.difficulty)[0].toLowerCase() + " difficulty",
+	...RESTRICTIONS.filter(([k]) => rules[k]).map(([, label]) => label.toLowerCase()),
+].filter(Boolean);
+
+const defaultTitle = (team, seasons, rules) => {
+	let title = team + ", " + seasons + (seasons === 1 ? " season" : " seasons");
+	for (const rule of specialRules(rules)) {
+		if (title.length + rule.length + 2 > LIMITS.title) break;
+		title += ", " + rule;
+	}
+	return title;
+};
+
 export const LIMITS = { title: 60, story: 600, name: 24 };
 
 export const cleanText = (s, max, lines = false) => {
@@ -56,7 +71,7 @@ export const normalizeDef = (raw, bases) => {
 	}
 	const deadline = raw.deadline || null;
 	if (deadline !== null && !(Number.isInteger(deadline) && deadline > 1.7e12 && deadline < 4.1e12)) bad("its deadline is invalid");
-	const title = cleanText(raw.title, LIMITS.title) || `${team.name}, ${raw.seasons} ${raw.seasons === 1 ? "season" : "seasons"}`;
+	const title = cleanText(raw.title, LIMITS.title) || defaultTitle(team.name, raw.seasons, rules);
 	return { base: raw.base, tid: raw.tid, seasons: raw.seasons, rules, deadline, title, story: cleanText(raw.story, LIMITS.story, true) };
 };
 export const defId = (d) => `c-${hash(JSON.stringify([1, d.base, d.tid, d.seasons, RULE_KEYS.map((k) => d.rules[k]), d.deadline ?? 0, d.title, d.story]))}`;

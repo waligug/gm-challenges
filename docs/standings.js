@@ -1,11 +1,11 @@
 import { compareResults } from "./lib/score.js";
 import { h, fixed } from "./dom.js";
-import { customChallenges, parFor, site, store } from "./site.js";
+import { customChallenges, parFor, site, started, store } from "./site.js";
 import { best, pair, scoreLink, signed, titles } from "./board.js";
-import { invite, play } from "./play.js";
+import { invite, play, progressActions } from "./play.js";
 import { jersey } from "./art.js";
-
-const mean = (values, format) => values.length ? format(values.reduce((a, b) => a + b, 0) / values.length) : "-";
+import { picks } from "./picks.js";
+import { rankManagers } from "./rank.js";
 
 const collect = () => {
 	const gms = new Map(), games = [], state = store.read();
@@ -34,30 +34,30 @@ const collect = () => {
 		}
 		games.push({ c, mine, byId, winner });
 	}
-	const managers = [...gms.values()].sort((a, b) =>
-		Number(b.pid === state.me.pid) - Number(a.pid === state.me.pid) || a.name.localeCompare(b.name));
+	const managers = rankManagers(gms.values());
 	return { managers, games };
 };
 
 const totals = (managers, pid) => h("table", { class: "totals" },
-	h("thead", null, h("tr", null, ["GM", "Played", "Wins", "Avg.", "Avg. vs par", "Titles"].map((name) => h("th", { scope: "col" }, name)))),
+	h("thead", null, h("tr", null, ["#", "GM", "Played", "Wins", "Avg.", "Avg. vs par", "Titles"].map((name) => h("th", { scope: "col" }, name)))),
 	h("tbody", null, managers.map((gm) => h("tr", null,
+		best(gm.rank === 1 && managers[1]?.rank === 2, gm.rank ?? "-"),
 		h("th", { scope: "row" }, gm.name, gm.pid === pid && " (you)"),
 		h("td", null, gm.played), h("td", null, gm.scores.length ? gm.wins : "-"),
-		h("td", null, mean(gm.scores, fixed)), h("td", null, mean(gm.margins, signed)),
+		h("td", null, gm.average === null ? "-" : fixed(gm.average)), h("td", null, gm.margin === null ? "-" : signed(gm.margin)),
 		h("td", null, gm.scores.length ? gm.titles : "-")))));
 
 const names = (gms) => new Intl.ListFormat("en").format(gms.map((gm) => gm.name));
 
 const challengeRow = ({ c, mine, byId, winner }, managers) => {
 	const missing = managers.filter((gm) => !byId.has(gm.pid));
-	const played = managers.filter((gm) => byId.has(gm.pid));
+	const played = managers.filter((gm) => byId.has(gm.pid)).sort((a, b) => Number(!!byId.get(b.pid).isMe) - Number(!!byId.get(a.pid).isMe));
 	const href = "#/challenge/" + c.id;
 	return h("li", { class: "match" },
 		h("div", { class: "match-title" }, jersey(c),
 			h("a", { href }, c.title), h("small", null, c.year)),
 		!mine ? h("div", { class: "pending" },
-			names(played), " finished. Play to unlock.", play(c))
+			names(played), " finished. Save your score to unlock.", started(c) ? progressActions(c) : play(c))
 			: h("table", { "aria-label": c.title }, h("tbody", null, played.map(({ pid }) => {
 				const r = byId.get(pid);
 				return h("tr", null, h("th", { scope: "row" }, r.name, r.isMe && " (you)"),
@@ -84,13 +84,13 @@ export const standingsView = () => {
 		h("div", { class: "standings" }, h("h1", { tabindex: -1 }, "Standings"),
 			games.length ? [
 				h("section", null, h("h2", null, "Official results"), totals(managers, store.me.pid),
+					h("p", { class: "hint" }, "Par is the computer’s average score. Ties in wins go to average vs par, then average score."),
 					games.some((g) => !g.mine) && h("p", { class: "hint" }, "Locked runs count toward Played only. Save your official score to reveal them.")),
 				h("section", null, h("h2", null, "By challenge"), h("ul", { class: "matches" }, games.map((g) => challengeRow(g, managers)))) ]
-				: [h("p", null, "Save an official score or open a result link to start the standings."), h("a", { href: "#/", class: "btn primary" }, "Pick a challenge")]),
+				: [h("p", null, "Save an official score or open a result link to start the standings."), picks(true), h("a", { href: "#/", class: "back" }, "All challenges")]),
 		h("aside", null,
 			rivals.length > 0 && h("section", null, h("h2", null, "Your matchups"), h("ul", { class: "leaders" }, rivals.map(series))),
 			h("section", null, h("h2", null, "Score guide"),
 				h("p", null, h("b", null, "Win"), " · A sole first place against at least one other GM. Finishers rank above fired GMs."),
-				h("p", null, h("b", null, "Avg. vs par"), " · Points above or below the computer’s average where available."),
 				h("a", { href: "#/scoring" }, "Scoring rules")))) };
 };

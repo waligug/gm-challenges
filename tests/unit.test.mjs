@@ -1,4 +1,6 @@
 // node --test tests/unit.test.mjs
+import { search } from "../docs/search.js";
+import { rankManagers } from "../docs/rank.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -185,4 +187,24 @@ test("start check survives backups and links and rejects invalid counts", () => 
 	const p = packResult(rec);
 	p[9] = [20,21];
 	assert.throws(()=>unpackResult(p,luka));
+});
+
+
+test("standings use wins, average vs par, then score, with shared ranks", () => {
+	const gm = (name, wins, margins, scores) => ({ name, wins, margins, scores });
+	const ranked = rankManagers([
+		gm("Ann", 0, [54], [95]), gm("Bob", 1, [5,9], [52,60]), gm("Sam", 1, [7], [60]),
+		gm("Zoe", 1, [8], [49]), gm("Kim", 1, [7], [60]), gm("Lee", 0, [], []),
+	]);
+	assert.deepEqual(ranked.map((x) => [x.name,x.rank]), [["Zoe",1],["Kim",2],["Sam",2],["Bob",4],["Ann",5],["Lee",null]]);
+});
+
+test("search ranks matches across the team, stars and story, ignoring punctuation and accents", () => {
+	const catalog = JSON.parse(readFileSync(new URL("../docs/data/scenarios.json", import.meta.url))).map(c => ({ c }));
+	for (const [query, team] of Object.entries({mavs:"DAL",sixers:"PHI",cavs:"CLE",wolves:"MIN",dubs:"GSW",blazers:"POR",sonics:"SEA","luka trade":"DAL","PJ Washington":"DAL"})) {
+		assert.equal(search(catalog,query)[0]?.c.abbrev, team, query);
+	}
+	assert.equal(search(catalog,"doncic")[0].c.abbrev, "LAL");
+	assert.ok(search(catalog,"Greek Freak").some(({c})=>c.abbrev==="MIL"));
+	assert.ok(search(catalog,"nonexistent Dončić!").some(({c})=>c.abbrev==="DAL"));
 });

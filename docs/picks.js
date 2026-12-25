@@ -1,0 +1,21 @@
+import { h } from "./dom.js";
+import { customChallenges, site, store } from "./site.js";
+import { invite } from "./play.js";
+import { scene } from "./scenes.js";
+
+// Keep active games and private runs reachable from the profile.
+export const picks = (inviting = false) => {
+	const state = store.read();
+	const recent = [...customChallenges(), ...site.scenarios].map((c) => {
+		const practice = state.practice[c.id]?.[0];
+		const at = state.started[c.id]?.at ?? practice?.at;
+		return { c, at, practice };
+	}).filter((x) => x.at || x.c.custom).sort((a,b) => (b.at ?? 0) - (a.at ?? 0));
+	const games = recent.length ? recent : site.scenarios.map((c) => ({ c }));
+	return h("section", { class: "picks", vars: { count: Math.min(3, games.length) } },
+		h("h2", null, inviting ? "Invite a rival" : recent.length ? "Your games" : "Pick a challenge"),
+		games.slice(0, 3).map(({ c, practice }) => h("div", null,
+			h("a", { href: "#/challenge/" + c.id }, scene(c, { size: "card" }), c.title),
+			inviting ? invite(c) : state.started[c.id] ? "In progress" : practice
+				? h("a", { href: "#/practice/" + c.id + "/" + practice.at }, "Practice report") : c.year + " " + c.team)));
+};

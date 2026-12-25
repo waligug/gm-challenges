@@ -11,8 +11,13 @@ await run({ real: true }, async ({ open, url }) => {
 	assert.equal(await page.locator(".card, .feature").count(), list.length);
 	await page.screenshot({ path: `${import.meta.dirname}/shots/real-home-phone.png` });
 	assert.equal(await page.locator(".card:visible").count(), 12);
+	assert.match(await page.locator(".handoff").innerText(), /Scroll down for it/);
+	for (const [term, text] of [["mavs","Life after Luka"],["doncic","Luka's Lakers"],["greek freak","Giannis"],["luka trade","Life after Luka"]]) {
+		await page.getByLabel("Search challenges").fill(term);
+		assert.ok((await page.locator(".headline").first().innerText()).includes(text),term);
+	}
 	await page.getByLabel("Search challenges").fill("Orlando");
-	assert.equal(await page.locator(".card:visible").count(), 1);
+	assert.match(await page.locator(".headline").first().innerText(), /Orlando/);
 	await page.getByLabel("Search challenges").fill("");
 	await page.getByRole("button", {name:"Show all 40"}).click();
 	assert.equal(await page.locator(".card:visible").count(), 39);
@@ -55,11 +60,18 @@ await run({ real: true }, async ({ open, url }) => {
 	}
 	await go(page, "#/make");
 	const bases = await page.locator("#base option").count();
+	assert.equal(await page.locator("#base option:checked").innerText(), "2026-27 preseason");
+	await page.getByLabel("Salary cap").selectOption("hard");
 	await page.getByRole("button", { name: "Create challenge" }).click();
 	await page.locator(".challenge").waitFor();
 	assert.doesNotMatch(await page.locator(".feature .teamline").innerText(), /Atlanta Hawks/);
+	await page.locator(".challenge .roster tbody tr").first().waitFor();
+	assert.equal(await page.locator("h1").innerText(),"Atlanta Hawks, 5 seasons, hard cap");
+	assert.equal(await page.locator(".roster tbody tr").count(),5);
 	const launched = JSON.parse(gunzipSync(await playCustom(page, ".challenge .play")));
 	assert.equal(launched.gameAttributes.gmcDef.n, 5);
+	await page.locator(".feature .progress-actions .btn").waitFor();
+	assert.equal(await page.locator(".handoff").count(),0);
 	await page.locator(".fallback summary").click();
 	const file = page.waitForEvent("download");
 	await page.getByRole("button", { name: "Download league file" }).click();

@@ -115,8 +115,12 @@ export const runJob = async (message, onStatus, signal, next) => {
 	}
 };
 
-export const startCheck = (start) => start && h("p", { class: start.ok ? "proof" : "error" },
-	`${start.ok ? "Same start confirmed" : "Different start"}: ${start.matched} of ${start.checked} players match.`);
+export const startCheck = (start) => {
+	if (!start) return null;
+	const counts = `${start.matched} of ${start.checked} players match.`;
+	return start.ok ? h("span", { class: "proof", title: counts }, "Same start confirmed", h("span", { class: "sr" }, " " + counts))
+		: h("p", { class: "error" }, "Different start: ", counts);
+};
 export const started = (c) => store.read().started[c.id];
 export const markStarted = (c, played = 0) => {
 	try {

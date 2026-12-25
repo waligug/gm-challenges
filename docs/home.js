@@ -1,31 +1,31 @@
-import { LABELS, MAX } from "./lib/score.js";
+import { search } from "./search.js";
 import { fixed, h, ordinal, plural } from "./dom.js";
 import { customChallenges, parFor, site, store } from "./site.js";
-import { handoff, play } from "./play.js";
+import { handoff, play, progressActions } from "./play.js";
 import { feature } from "./view-challenge.js";
+import { scene } from "./scenes.js";
 import { jersey } from "./art.js";
 
 const filter = { era: "all", q: "" };
 export const resetFilters = () => Object.assign(filter, { era: "all", q: "" });
-const plain = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-const card = ({ c, mine, friends, started, practice }) => {
+const card = ({ c, mine, friends, started, practice }, picture) => {
 	const href = `#/challenge/${c.id}`;
-	return h("li", { class: "card" },
-		h("a", { class: "headline", href }, jersey(c),
+	return h("li", { class: "card" + (started && !mine ? " ongoing" : "") },
+		h("a", { class: "headline", href }, picture ? h("span", { class: "thumbnail" }, scene(c, { size: "card" })) : jersey(c),
 			h("span", null, h("strong", null, c.title),
 				h("small", null, c.year, !(c.custom && c.title.includes(c.team)) && " " + c.team,
 					c.seasons !== 5 && !c.title.includes(plural(c.seasons, "season")) && " · " + plural(c.seasons, "season"),
 					h("span", { class: "phone-rank" }, " · Starts ", ordinal(c.startRank)),
 					!mine && started && " · In progress", friends && " · " + plural(friends, "other GM"), practice && " · Practice"))),
-		h("span", { class: "rank" }, "Starts ", ordinal(c.startRank)),
+		h("span", { class: "rank" }, ordinal(c.startRank)),
 		mine ? h("a", { class: "scorelink", "aria-label": c.title + " score " + fixed(mine.total), href: `#/result/${c.id}/${mine.pid}` }, fixed(mine.total))
-			: started && !c.custom ? h("a", { class: "btn", href }, "Next") : play(c));
+			: started ? progressActions(c) : play(c));
 };
 
 export const rail = (compact = false) => {
 	const state = store.read();
-	const list = (title, items) => h("section", null, h("h2", null, title),
+	const list = (title, items, note) => h("section", null, h("h2", null, title), note && h("p", null, note),
 		h("ul", { class: "leaders" }, items.slice(0, compact ? 4 : 5).map(({ c, stat, href }) =>
 			h("li", null, h("a", { href: href ?? "#/challenge/" + c.id }, c.title),
 				h("div", null, `${c.abbrev} · ${c.year}`, h("b", null, fixed(stat)))))));
@@ -34,26 +34,20 @@ export const rail = (compact = false) => {
 		const r = store.leaderboard(c, state).rows.find((p) => p.isMe);
 		return r ? [{ c, stat: r.total, href: "#/result/" + c.id + "/" + r.pid }] : [];
 	}).sort((a, b) => b.stat - a.stat);
-	return h("aside", { class: compact ? "rail" : "left" },
-		scores.length > 0 && list("Your top scores", scores),
-		scores.length > 0 && h("a", { href: "#/standings" }, "All standings"),
-		stock.length > 0 && [
-			(!scores.length || !compact) && list("Easiest by par", stock),
-			!compact && list("Hardest by par", stock.reverse()),
-			(!compact || !scores.length) && h("p", { class: "hint" }, "Par is the computer's average score.")]);
+	const easy = stock.length > 0 && list("Easiest starts", stock, "Highest computer scores.");
+	if (compact) return h("aside", { class: "rail" }, scores.length ? list("Your top scores", scores) : easy);
+	return [h("aside", { class: "left" }, scores.length > 0 && list("Your top scores", scores), easy),
+		guide(stock.length > 0 && list("Hardest starts", stock.reverse(), "Lowest computer scores."))];
 };
 
-const guide = () => h("aside", { class: "right" },
-	h("section", null, h("h2", null, "How to play"),
+const guide = (hard) => h("aside", { class: "right" },
+	h("section", { class: "how" }, h("h2", null, "How to play"),
 		h("ol", null,
 			h("li", null, h("b", null, "Pick a team"), "Keep the starting roster and settings."),
 			h("li", null, h("b", null, "Play your seasons"), "Stop after the final playoffs or if fired."),
 			h("li", null, h("b", null, "Export your league"), "Tools > Export League. Keep the defaults."),
 			h("li", null, h("b", null, "Upload here"), "Save one official score or practice privately."))),
-	h("section", null, h("h2", null, "Scoring"),
-		h("table", null, h("tbody", null, Object.entries(MAX).map(([k, n]) => h("tr", null, h("th", { scope: "row" }, LABELS[k]), h("td", null, n))))),
-		h("a", { href: "#/scoring" }, "Scoring rules")),
-	h("section", null, h("h2", null, "Play with friends"), h("p", null, "Use Invite on a challenge. Open each result link to compare."), h("a", { href: "#/make" }, "Make your own")));
+	hard);
 
 export const homeView = () => {
 	const customs = customChallenges();
@@ -73,7 +67,7 @@ export const homeView = () => {
 	const list = h("ul", { class: "cards" });
 	const count = h("span", { role: "status" });
 	const hero = feature(lead.c, true);
-	const tip = h("p", { class: "hint" }, handoff);
+	const tip = h("p", { class: "hint" }, handoff());
 	const more = h("button", { class: "btn more", onclick: () => {
 		list.classList.remove("limited");
 		more.hidden = true;
@@ -81,18 +75,16 @@ export const homeView = () => {
 	} });
 	const labels = h("div", { class: "labels" }, h("span", null, "Team & season"), h("span", { class: "rank" }, "League rank"), h("span", null, "Game"));
 	const draw = () => {
-		const words = plain(filter.q).split(/\s+/).filter(Boolean);
-		const shown = entries.filter(({ c, mine, started, practice, friends }) =>
-			(filter.era === "all" || c.era === filter.era || (filter.era === "my" && (mine || started || practice || friends))) &&
-			words.every((w) => plain([c.title, c.team, c.abbrev, c.year, c.tagline, ...c.stars.map((p) => p.name)].join(" ")).includes(w)));
-		hero.hidden = !!words.length || filter.era !== "all";
+		const shown = search(entries.filter(({ c, mine, started, practice, friends }) =>
+			filter.era === "all" || c.era === filter.era || (filter.era === "my" && (mine || started || practice || friends))), filter.q);
+		hero.hidden = !!filter.q.trim() || filter.era !== "all";
 		tip.hidden = !hero.hidden || !shown.some((e) => !e.mine && !e.started);
 		const rest = shown.filter((e) => hero.hidden || e !== lead);
-		list.replaceChildren(...rest.map(card));
+		list.replaceChildren(...rest.map((entry, i) => card(entry, !hero.hidden && i < 3)));
 		more.hidden = hero.hidden || rest.length <= 12;
 		more.textContent = "Show all " + shown.length;
 		list.classList.toggle("limited", !more.hidden);
-		if (!rest.length) list.append(h("li", { class: "empty" }, "No matching challenges."));
+		if (!rest.length) list.append(h("li", { class: "empty" }, "No match. Try a team, player or year.", h("button", { class: "textbtn", onclick: () => { resetFilters(); document.querySelector(".filters input").value = ""; draw(); } }, "Show all challenges")));
 		labels.hidden = !rest.length;
 		count.textContent = shown.length;
 		for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.era === filter.era));
@@ -116,5 +108,5 @@ export const homeView = () => {
 						draw();
 					} })),
 				tip, labels, list, more)),
-		rail(), guide()) };
+		rail()) };
 };

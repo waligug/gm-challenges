@@ -6,7 +6,7 @@ import { fixed, h, money, plural, record, teamVars } from "./dom.js";
 import { find, parFor, saveBlob, site, slug, startCheck, store, toast } from "./site.js";
 import { message } from "./app.js";
 import { boxScore, shareResult, titles } from "./board.js";
-import { jersey } from "./art.js";
+import { scene, trophy, fired } from "./scenes.js";
 const profit = (r) => r.revenue - r.expense;
 export const parText = (total, par) => {
 	const d = Math.round((total - par) * 10) / 10;
@@ -57,6 +57,18 @@ const blockedView = (c, r) => {
 	return { redirect: "#/challenge/" + c.id };
 };
 
+const band = (c) => h("div", { class: "band" }, scene(c, { size: "header" }));
+const celebration = (r, named = false) => {
+	const n = titles(r);
+	if (!n && !r.fired) return null;
+	const label = r.fired ? "Fired after " + plural(r.run.seasons.length, "season") : n === 1 ? "Champions" : n + "-time champions";
+	return h("div", { class: r.fired ? "banner fired" : "banner" }, r.fired ? fired() : trophy(),
+		h("strong", null, named && r.name + " · ", label));
+};
+const summary = (c, result) => h("div", { class: "summary" }, band(c),
+	h("div", null, h("h1", { tabindex: -1 }, c.title), c.year, !c.title.includes(c.team) && " " + c.team),
+	result && celebration(result, true));
+
 export const resultView = async (cid, which, id, flash, report = false) => {
 	const c = find(cid);
 	const rec = which === "practice" ? store.practice(cid).find((x) => String(x.at) === id) : store.result(cid, id);
@@ -81,15 +93,16 @@ export const resultView = async (cid, which, id, flash, report = false) => {
 	const notice = flash && h("p", { class: "notice", role: "status" }, flash);
 	const title = `${r.name || "Practice"}: ${c.title}`;
 	if (multi && !report) return { title, body: h("div", { class: "result" },
-		h("div", { class: "summary" }, h("h1", { tabindex: -1 }, c.title), sharing),
+		summary(c, r),
 		notice, boxScore(c, rows), startCheck(r.start),
 		h("details", { class: "details" }, h("summary", null, r.name + " · Full report"),
 			scoreBlock(r, par), image, h("div", { class: "flow" }, breakdown(r, c)))) };
 	return { title, body: h("div", { class: "result report", vars },
-		h("header", { class: "summary" }, jersey(c, true),
-			h("div", null, h("a", { href: `#/challenge/${cid}` }, c.title),
-				h("h1", { tabindex: -1 }, practice ? "Practice run" : r.name),
-				outcome(r), r.late && " (late)", scoreBlock(r, par)),
+		h("header", { class: "summary" }, band(c),
+			h("div", null, h("div", { class: "identity" },
+				h("div", null, h("a", { href: `#/challenge/${cid}` }, c.title),
+					h("h1", { tabindex: -1 }, practice ? "Practice run" : r.name), r.late && " (late)"),
+				celebration(r) ?? outcome(r)), scoreBlock(r, par)),
 			h("div", { class: "actions" }, sharing, image,
 				multi && h("a", { href: "#/challenge/" + cid }, "Leaderboard"))),
 		startCheck(r.start), notice, h("div", { class: "flow" }, breakdown(r, c))) };
@@ -105,8 +118,6 @@ export const compareView = async (cid, a, b) => {
 	return {
 		title: c.title,
 		body: h("div", { class: "comparison" },
-			h("h1", { tabindex: -1 }, c.title),
-			h("p", null, c.team, " / ", c.year),
-			boxScore(c, pair, true), shareResult(c, rows.find((p) => p.isMe), true)),
+			summary(c), boxScore(c, pair, true)),
 	};
 };

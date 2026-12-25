@@ -13,8 +13,9 @@ await run({ real: true }, async ({open}) => {
 			if (await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth)) throw Error(name);
 			await page.screenshot({path:path(name+"-"+width+".png"), fullPage:name !== "catalog"});
 		};
+		if (await page.locator(".card:visible").count() !== 12) throw Error("Uncollapsed catalog");
 		await shot("catalog");
-		if (width === 390) await shot("catalog-full");
+		await shot("catalog-full");
 		await page.getByLabel("Search challenges").fill("Chicago");
 		await shot("search");
 		await page.getByLabel("Search challenges").fill("");
@@ -25,6 +26,23 @@ await run({ real: true }, async ({open}) => {
 		await page.locator(".feature .play").click();
 		await page.locator(".next").waitFor();
 		await shot("started");
+		await page.locator(".progress-actions .btn").first().waitFor();
+		// Review every team in the live feature and header layouts, including long headlines.
+		for (const home of [true, false]) {
+			const stack = home ? ".home .center" : ".challenge .story";
+			for (let start = 0; start < 40; start += 10) {
+				await page.evaluate(async ({home, start}) => {
+					const { feature } = await import("./view-challenge.js");
+					const { site } = await import("./site.js");
+					const { h } = await import("./dom.js");
+					const group = site.scenarios.slice(start, start + 10);
+					const column = h("div", {class: home ? "center" : "story"}, group.map(c => feature(c, home)));
+					document.querySelector("main").replaceChildren(h("div", {class: home ? "home" : "challenge"}, column));
+				}, {home, start});
+				if (await page.locator(stack + " svg.scene").count() !== 10 || await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth)) throw Error("Scene layout " + start);
+				await page.locator(stack).screenshot({path:path(start + "-" + (home ? "features" : "headers") + width + ".png")});
+			}
+		}
 	}));
 });
 
@@ -102,6 +120,10 @@ await run({}, async ({ open, problems }) => {
 		await page.getByRole("link", { name: "vs Bob" }).click();
 		await page.getByRole("heading", {name:"Head-to-head"}).waitFor();
 		await shot("compare");
+		if (label === "phone") {
+			await page.getByRole("button", {name:"Season by season"}).click();
+			await shot("seasons-open");
+		}
 		await splitSeries(page);
 		await go(page,"#/standings");
 		await shot("standings");
@@ -116,13 +138,16 @@ await run({}, async ({ open, problems }) => {
 		await shot("challenge-done");
 		await go(page, "#/make");
 		await shot("make");
+		await page.getByText("More options").click();
 		await page.getByLabel("Lose your best player every year").check();
 		await page.getByLabel("Fired if you miss the playoffs").check();
 		await page.getByLabel("Title (optional)").fill("Hawks with nothing left to lose and a long title");
 		await page.getByLabel("Story (optional)").fill("We each get one try.\n\nLoser buys dinner.");
 		await page.getByLabel("Deadline (optional)").fill("2027-03-01");
+		await shot("options");
 		await page.getByRole("button", { name: "Create challenge" }).click();
 		await page.locator(".challenge").waitFor();
+		await page.locator(".roster").waitFor();
 		await shot("custom");
 		await page.locator(".fallback summary").click();
 		await shot("fallback");

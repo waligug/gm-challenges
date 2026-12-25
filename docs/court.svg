@@ -2,7 +2,10 @@
 <defs>
 <pattern id="line" width="1" height="4" patternUnits="userSpaceOnUse"><rect width="1" height="1" fill="#051a55" opacity=".42"/></pattern>
 <linearGradient id="flash"><stop stop-color="#1662b8" stop-opacity="0"/><stop offset=".55" stop-color="#72ceff"/><stop offset="1" stop-color="#457fdd" stop-opacity="0"/></linearGradient>
+<linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".24" stop-color="white"/></linearGradient>
+<mask id="edge"><rect width="720" height="110" fill="url(#fade)"/></mask>
 </defs>
+<g mask="url(#edge)">
 <path fill="url(#flash)" d="M0 102 650 0H480ZM0 91 450 0h-95ZM150 110 720 3V0h-12ZM0 110 300 73l420-2v8Z" opacity=".55"/>
 <rect width="720" height="110" fill="url(#line)"/>
 <g stroke="#91daff" stroke-width="2" opacity=".55" fill="none" transform="matrix(1 0 -.83 .56 360 -52)">
@@ -17,4 +20,4 @@
 <ellipse rx="104" ry="24" stroke="#6dc6ff" stroke-width="9"/>
 <ellipse rx="104" ry="24" stroke-width="3"/>
 <path d="M-92 14L-98 46 -103 14 -132 9 -103 6 -98 -24 -93 6 -65 8Z" fill="white" stroke="none"/>
-</g></svg>
+</g></g></svg>

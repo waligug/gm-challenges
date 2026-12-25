@@ -22,6 +22,11 @@ self.onmessage = async ({ data: { job, file, url, challenge, def } }) => {
 			// url: the starting league file for this challenge
 			status("Checking it against the starting league.");
 			result = analyze(opened, challenge, await getLeague(url));
+		} else if (job === "roster") {
+			const { players, gameAttributes } = await getLeague(url);
+			result = players.filter((p) => p.tid === challenge.tid).map((p) => ({
+				name: p.firstName + " " + p.lastName, age: gameAttributes.season - p.born.year, ovr: p.ratings.at(-1).ovr,
+			})).sort((a, b) => b.ovr - a.ovr).slice(0, 5);
 		} else {
 			status("Getting the league.");
 			const data = await getLeague(url);

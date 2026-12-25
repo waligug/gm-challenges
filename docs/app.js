@@ -8,9 +8,10 @@ import { compareView, resultView } from "./view-result.js";
 import { makeView } from "./view-make.js";
 import { homeView, rail, resetFilters } from "./home.js";
 import { standingsView } from "./standings.js";
+import { picks } from "./picks.js";
 import { enableUpload } from "./upload.js";
 
-export const message = (title, text, action) => ({ title, body: h("div", { class: "narrow message" }, h("h1", { tabindex: "-1" }, title), h("p", { class: "lede" }, text), action) });
+export const message = (title, text, action) => ({ title, body: h("div", { class: "narrow message" }, h("h1", { tabindex: "-1" }, title), h("p", { class: "lede" }, text), action, site.scenarios.length > 0 && picks()) });
 
 // ---- links from friends
 const importView = async (payload) => {
@@ -60,7 +61,7 @@ const youView = async () => {
 					} catch (err) {
 						error.textContent = err.message;
 					}
-				} }, h("label", { for: "code" }, "Have a code from another device? Paste it here."), code, error, h("button", { class: "btn" }, "Restore")))),
+				} }, h("label", { for: "code" }, "Have a code from another device? Paste it here."), code, error, h("button", { class: "btn" }, "Restore"))), picks()),
 	};
 };
 
@@ -109,7 +110,7 @@ const route = async () => {
 		else if (page === "practice") view = await resultView(rest[0], "practice", rest[1], ctx.flash);
 		else if (page === "compare") view = await compareView(...rest);
 		else if (page === "standings") view = standingsView();
-		else if (page === "make") view = await makeView();
+		else if (page === "make") view = await makeView(ctx);
 		else if (page === "scoring") view = await scoringView();
 		else if (page === "you") view = await youView();
 		else view = message("Page not found", "That address doesn't go anywhere.", h("a", { class: "btn", href: "#/" }, "All challenges"));
@@ -127,7 +128,7 @@ const route = async () => {
 		else a.removeAttribute("aria-current");
 	}
 	const inner = ["make", "you", "scoring"].includes(page);
-	main.replaceChildren(inner ? h("div", { class: "inner" }, view.body, rail(true)) : view.body);
+	main.replaceChildren(inner ? h("div", { class: "inner" }, view.body, view.rail ?? rail(true)) : view.body);
 	document.title = view.title ? `${view.title} | GM Challenges` : "GM Challenges";
 	if (!first) {
 		scrollTo(0, 0);
@@ -146,7 +147,7 @@ const start = async () => {
 	enableUpload();
 	addEventListener("progresschange", () => {
 		resetFilters();
-		if (/^(#\/?|#\/challenge\/.*|#\/custom\/.*)?$/.test(location.hash)) route();
+		if (/^(#\/?|#\/challenge\/.*|#\/custom\/.*|#\/standings)?$/.test(location.hash)) route();
 	});
 	addEventListener("hashchange", route);
 	route();
