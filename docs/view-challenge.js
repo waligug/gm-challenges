@@ -92,7 +92,7 @@ export const challengeView = async (c, { signal }) => {
 						row("Salary cap", CAPS.find((x) => x[1] === rules.salaryCapType)[0]))),
 					c.deadline && h("p", null, "Due ", date(c.deadline)),
 					limits.length > 0 && h("ul", null, limits.map(([, label, hint]) => h("li", null, h("strong", null, label), hint && " " + hint))),
-					h("p", null, "No God Mode, forced wins or changes to the team settings."))),
+					h("p", null, "Everyone gets the same players, draft prospects and player growth. Games and injuries are random. No God Mode, forced wins or changes to the team settings."))),
 			!done && related(c)),
 	};
 };

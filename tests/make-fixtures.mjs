@@ -61,7 +61,7 @@ const play = (c, seasons, ga = {}) => {
 	});
 	const mine = data.players.filter((p) => p.tid === c.tid), other = data.players.filter((p) => p.tid === 13);
 	const asset = (p) => ({ pid: p.pid, name: `${p.firstName} ${p.lastName}`, ratingsIndex: 0 });
-	data.events.push(
+	(data.events ??= []).push(
 		{ eid: 1, type: "trade", season: c.firstSeason, tids: [c.tid, 13], teams: [{ assets: [asset(other[0]), { round: 1, season: c.firstSeason + 2 }] }, { assets: [asset(mine[1]), asset(mine[2]), asset(mine[5])] }] },
 		{ eid: 2, type: "trade", season: last, tids: [21, c.tid], teams: [{ assets: [asset(mine[7])] }, { assets: [{ round: 2, season: last }] }] });
 	Object.assign(data.gameAttributes, { season: last, phase: PHASE.DRAFT_LOTTERY, ...ga });
