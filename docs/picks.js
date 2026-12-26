@@ -4,13 +4,14 @@ import { invite } from "./play.js";
 import { picture } from "./photos.js";
 
 // Keep active games and private runs reachable from the profile.
-export const picks = (inviting = false) => {
+export const picks = (inviting = false, recentOnly = false) => {
 	const state = store.read();
 	const recent = [...customChallenges(), ...site.scenarios].map((c) => {
 		const practice = state.practice[c.id]?.[0];
 		const at = state.started[c.id]?.at ?? practice?.at;
 		return { c, at, practice };
 	}).filter((x) => x.at || x.c.custom).sort((a,b) => (b.at ?? 0) - (a.at ?? 0));
+	if (recentOnly && !recent.length) return null;
 	const games = (recent.length ? recent : site.scenarios.map((c) => ({ c }))).filter(({ c }) => !store.unlocked(c.id));
 	if (!games.length) return null;
 	return h("section", { class: "picks", vars: { count: Math.min(3, games.length) } },

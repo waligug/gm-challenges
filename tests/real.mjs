@@ -7,7 +7,21 @@ import { go, playCustom, run } from "./browser.mjs";
 
 await run({ real: true }, async ({ open, url }) => {
 	const page = await open({ width: 390, height: 844 });
+	await page.locator(".teams .logo img").first().evaluate(i=>i.decode());
+	await page.getByRole("button",{name:"Dallas Mavericks",exact:true}).click();
+	assert.equal(await page.locator(".card:visible").count(),1);
+	await page.getByRole("button",{name:"All",exact:true}).click();
 	const list = await page.evaluate(() => fetch("data/scenarios.json").then((r) => r.json()));
+	const logos = await page.evaluate(async () => {
+		const { logoURL, badge } = await import("./art.js");
+		const team = {logo:"https://a.espncdn.com.evil.invalid/i/teamlogos/nba/500/dal.png", abbrev:"DAL"};
+		const node = badge({...team,logo:"https://a.espncdn.com/i/teamlogos/nba/500/dal.png"});
+		const host = document.createElement("div");
+		host.append(node);
+		node.querySelector("img").dispatchEvent(new Event("error"));
+		return [logoURL(team), !!badge(team).querySelector("svg"), !!host.querySelector("svg")];
+	});
+	assert.deepEqual(logos, [null,true,true]);
 	const security = await page.evaluate(async () => {
 		const { site } = await import("./site.js");
 		const { credit, photo } = await import("./photos.js");
@@ -81,9 +95,9 @@ await run({ real: true }, async ({ open, url }) => {
 	await page.getByLabel("Salary cap").selectOption("hard");
 	await page.getByRole("button", { name: "Create challenge" }).click();
 	await page.locator(".challenge").waitFor();
-	assert.doesNotMatch(await page.locator(".feature .teamline").innerText(), /Atlanta Hawks/);
+	assert.match(await page.locator(".feature .teamline").innerText(), /2027 Atlanta Hawks · 5 seasons/);
 	await page.locator(".challenge .roster tbody tr").first().waitFor();
-	assert.equal(await page.locator("h1").innerText(),"Atlanta Hawks, 5 seasons, hard cap");
+	assert.equal(await page.locator("h1").innerText(),"Hawks under a hard cap");
 	assert.equal(await page.locator(".roster tbody tr").count(),5);
 	const launched = JSON.parse(gunzipSync(await playCustom(page, ".challenge .play")));
 	assert.equal(launched.gameAttributes.gmcDef.n, 5);

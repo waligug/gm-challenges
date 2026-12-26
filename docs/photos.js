@@ -1,4 +1,5 @@
-import { h } from "./dom.js";
+import { badge } from "./art.js";
+import { h, plural, teamVars } from "./dom.js";
 import { scene } from "./scenes.js";
 import { site } from "./site.js";
 
@@ -47,4 +48,13 @@ export const creditsView = () => {
 				h("div", null, h("a", { href: "#/challenge/" + c.id }, p.alt), h("div", null, p.credit),
 					h("div", { class: "sources" }, external(p.licenseUrl, p.license), external(p.source, "Source"))));
 		})) : h("p", null, "No photos available.")) };
+};
+
+
+export const banner = (c, report = false) => {
+	const title = report ? h("a", { href: "#/challenge/" + c.id }, c.title) : h("h1", { tabindex:-1 }, c.title);
+	return h("div", { class:"team-banner", vars: teamVars(c.colors) },
+		badge(c), h("div", { class:"team-title" }, title,
+			h("div", { class:"teamline" }, c.year + " " + c.team + " · " + plural(c.seasons,"season"))),
+		h("div", {class:"team-photo"}, picture(c,"hero")));
 };

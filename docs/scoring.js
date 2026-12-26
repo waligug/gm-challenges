@@ -26,7 +26,7 @@ export const scoringView = () => ({
 	body: h("div", { class: "scoring" },
 		h("h1", { tabindex: -1 }, "Scoring"),
 		example(),
-		h("section", null, h("h2", null, "Point ranges"),
+		h("details", {class:"details"}, h("summary", null, "Point ranges"),
 			table(["Measure", "Zero", "Full credit", "Points"], [
 				["Win percentage", "20%", "80%", 30],
 				["Average playoff value", "0", "0.80", 35],

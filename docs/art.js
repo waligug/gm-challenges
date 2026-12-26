@@ -16,3 +16,18 @@ export const jersey = (c, large = false) => {
 			s("text", { x: 56, y: large ? 54 : 91, "text-anchor": "middle", fill: "var(--on-team)", "font-size": large ? 23 : 34, textLength: large ? 62 : 73, lengthAdjust: "spacingAndGlyphs" }, c.abbrev),
 			large && s("text", { x: 56, y: 109, "text-anchor": "middle", fill: "var(--on-team)", "font-size": 63, textLength: 66, lengthAdjust: "spacingAndGlyphs" }, String(c.year).slice(-2))));
 };
+
+
+export const logoURL = (team) => {
+	if (typeof team.logo !== "string" || !/^https:\/\/a\.espncdn\.com\/i\/teamlogos\/nba\/500\/[a-z0-9_-]+\.png$/i.test(team.logo)) return null;
+	return "https://a.espncdn.com/combiner/i?img=" + new URL(team.logo).pathname + "&w=120&h=120";
+};
+
+export const badge = (team) => {
+	const url = logoURL(team);
+	if (!url) return jersey(team);
+	const img = h("img", { width:120, height:120, alt:"", referrerpolicy:"no-referrer",
+		onerror: () => img.parentNode?.replaceWith(jersey(team)) });
+	img.src = url;
+	return h("span", { class:"uniform logo", "aria-hidden":"true" }, img);
+};

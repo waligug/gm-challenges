@@ -1,7 +1,7 @@
 import { compareResults, playoffLabel } from "./lib/score.js";
 import { h, fixed, record, money } from "./dom.js";
 import { boardLink, copyButton, resultLink, store } from "./site.js";
-import { jersey } from "./art.js";
+import { badge } from "./art.js";
 
 import { best, pointRows, signed, stacks } from "./sheet.js";
 
@@ -33,9 +33,9 @@ const verdict = (c, [a, b], share) => {
 		label: cat.label, gap: Math.round(Math.abs(cat.points - b.categories[key].points) * 10) / 10,
 	}));
 	const max = Math.max(...gaps.map((g) => g.gap));
-	const line = (p) => h("a", { href: scoreLink(c, p) }, h("span", null, p.name), h("strong", null, fixed(p.total)));
+	const line = (p) => h("a", { class: order && p === winner ? "winner" : null, href: scoreLink(c, p) }, h("span", null, p.name), h("strong", null, fixed(p.total)));
 	return h("div", { class: "verdict" },
-		h("div", { class: "scoreboard" }, line(a), jersey(c), line(b)),
+		h("div", { class: "scoreboard" }, line(a), badge(c), line(b)),
 		h("div", { class: "decision" }, h("div", null, h("h3", null, headline),
 		h("p", null, max ? "Biggest gap: " + gaps.filter((g) => g.gap === max).map((g) => g.label).join(" & ") + ", " + fixed(max) : "All categories tied")), share));
 };

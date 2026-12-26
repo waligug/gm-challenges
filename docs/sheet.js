@@ -2,6 +2,8 @@ import { LABELS, MAX } from "./lib/score.js";
 import { fixed, h } from "./dom.js";
 import { averageLabel, parFor } from "./site.js";
 
+const measures = { record: "Win percentage", playoffs: "Rounds and titles", rating: "Final rating and change", future: "Young players and picks", finances: "Profit and revenue" };
+const category = (key) => h(location.hash === "#/scoring" ? "span" : "a", location.hash === "#/scoring" ? {} : {href:"#/scoring"}, key === "playoffs" ? "Playoffs" : LABELS[key], h("small", null, measures[key]));
 const keys = Object.keys(MAX);
 export const colors = { record: "#145dc1", playoffs: "#c7192a", rating: "#00755d", future: "#653a9e", finances: "#b04a00" };
 export const signed = (value, format = fixed) => (value > 0 ? "+" : value < 0 ? "−" : "") + format(Math.abs(value));
@@ -35,7 +37,7 @@ export const pointRows = (players, legend) => {
 		const unique = points.length > 1 && points.filter((n) => n === high).length === 1;
 		if (unique && legend) legend.hidden = false;
 		return h("tr", { class: key ? "category" : "total", vars: key ? { color: colors[key] } : {} },
-			h("th", { scope: "row" }, key ? LABELS[key] : "Total"),
+			h("th", { scope: "row" }, key ? category(key) : "Total"),
 			players.length > 1 && h("td", { class: "limit" }, key ? MAX[key] : 100),
 			points.map((n, i) => best(unique && n === high, fixed(n), key && track(players[i], key))),
 			players.length === 1 && h("td", { class: "limit" }, key ? MAX[key] : 100),

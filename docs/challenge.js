@@ -18,13 +18,11 @@ export const specialRules = (rules) => [
 	...RESTRICTIONS.filter(([k]) => rules[k]).map(([, label]) => label.toLowerCase()),
 ].filter(Boolean);
 
-const defaultTitle = (team, seasons, rules) => {
-	let title = team + ", " + seasons + (seasons === 1 ? " season" : " seasons");
-	for (const rule of specialRules(rules)) {
-		if (title.length + rule.length + 2 > LIMITS.title) break;
-		title += ", " + rule;
-	}
-	return title;
+const defaultTitle = (team, rules) => {
+	const club = team.split(" ").at(-1);
+	if (rules.salaryCapType === "hard") return club + " under a hard cap";
+	if (rules.salaryCapType === "none") return club + " without a cap";
+	return club + " rebuild";
 };
 
 export const LIMITS = { title: 60, story: 600, name: 24 };
@@ -71,7 +69,7 @@ export const normalizeDef = (raw, bases) => {
 	}
 	const deadline = raw.deadline || null;
 	if (deadline !== null && !(Number.isInteger(deadline) && deadline > 1.7e12 && deadline < 4.1e12)) bad("its deadline is invalid");
-	const title = cleanText(raw.title, LIMITS.title) || defaultTitle(team.name, raw.seasons, rules);
+	const title = cleanText(raw.title, LIMITS.title) || defaultTitle(team.name, rules);
 	return { base: raw.base, tid: raw.tid, seasons: raw.seasons, rules, deadline, title, story: cleanText(raw.story, LIMITS.story, true) };
 };
 export const defId = (d) => `c-${hash(JSON.stringify([1, d.base, d.tid, d.seasons, RULE_KEYS.map((k) => d.rules[k]), d.deadline ?? 0, d.title, d.story]))}`;

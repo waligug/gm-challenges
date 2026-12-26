@@ -2,9 +2,8 @@ import { h } from "./dom.js";
 import { packDef } from "./challenge.js";
 import { ROOT, GAME, challengeLink, copyButton, markStarted, runJob, saveBlob, slug, toast } from "./site.js";
 
-export const handoff = () => matchMedia("(max-width:740px)").matches
-	? "After Done!, scroll down and press Create league."
-	: "When the game says Done!, press Create league.";
+export const handoff = () => "The game opens in a new tab. Wait for Done!, then " +
+	(matchMedia("(max-width:740px)").matches ? "scroll down and " : "") + "press Create league.";
 export const invite = (c, cls = "textbtn", label = "Invite") => copyButton(label, () => challengeLink(c), "Invite link copied", cls);
 const gameUrl = (url) => GAME + "/new_league#url=" + encodeURIComponent(url);
 const build = (c, signal) => runJob({
