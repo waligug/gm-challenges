@@ -8,6 +8,12 @@ import { go, playCustom, run } from "./browser.mjs";
 await run({ real: true }, async ({ open, url }) => {
 	const page = await open({ width: 390, height: 844 });
 	await page.locator(".teams .logo img").first().evaluate(i=>i.decode());
+	await page.getByRole("button",{name:"Denver Nuggets",exact:true}).click();
+	await page.getByText(/No challenge yet for the Denver Nuggets/).waitFor();
+	await page.getByRole("link",{name:"Create one"}).click();
+	await page.locator("#team").waitFor();
+	assert.equal(await page.locator("#team option:checked").innerText(),"Denver Nuggets");
+	await go(page,"#/");
 	await page.getByRole("button",{name:"Dallas Mavericks",exact:true}).click();
 	assert.equal(await page.locator(".card:visible").count(),1);
 	await page.getByRole("button",{name:"All",exact:true}).click();
@@ -39,7 +45,7 @@ await run({ real: true }, async ({ open, url }) => {
 	assert.equal(await page.locator(".card, .feature").count(), list.length);
 	await page.screenshot({ path: `${import.meta.dirname}/shots/real-home-phone.png` });
 	assert.equal(await page.locator(".card:visible").count(), 12);
-	assert.match(await page.locator(".handoff").innerText(), /scroll down/);
+	assert.match(await page.locator(".handoff:visible").innerText(), /scroll down/);
 	for (const [term, text] of [["mavs","Life after Luka"],["doncic","Luka's Lakers"],["greek freak","Giannis"],["luka trade","Life after Luka"]]) {
 		await page.getByLabel("Search challenges").fill(term);
 		assert.ok((await page.locator(".headline").first().innerText()).includes(text),term);
@@ -92,6 +98,9 @@ await run({ real: true }, async ({ open, url }) => {
 	await go(page, "#/make");
 	const bases = await page.locator("#base option").count();
 	assert.equal(await page.locator("#base option:checked").innerText(), "2026-27 preseason");
+	await page.locator(".preview .roster").waitFor();
+	assert.equal(await page.locator(".preview .news-photo").count(),0);
+	assert.ok(await page.locator(".preview .roster").evaluate(el=>el.offsetWidth>200));
 	await page.getByLabel("Salary cap").selectOption("hard");
 	await page.getByRole("button", { name: "Create challenge" }).click();
 	await page.locator(".challenge").waitFor();
@@ -103,7 +112,8 @@ await run({ real: true }, async ({ open, url }) => {
 	assert.equal(launched.gameAttributes.gmcDef.n, 5);
 	await page.locator(".feature .progress-actions .btn").waitFor();
 	assert.equal(await page.locator(".handoff").count(),0);
-	await page.locator(".fallback summary").click();
+	await page.evaluate(()=>{window.open=()=>null;});
+	await page.getByText("Open a new copy").click();
 	const file = page.waitForEvent("download");
 	await page.getByRole("button", { name: "Download league file" }).click();
 	const d = JSON.parse(gunzipSync(readFileSync(await (await file).path())));

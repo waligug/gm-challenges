@@ -1,15 +1,14 @@
 import { CAPS, DIFFICULTIES, LIMITS, RESTRICTIONS, defId, normalizeDef } from "./challenge.js";
 import { badge } from "./art.js";
-import { stories } from "./home.js";
-import { picture } from "./photos.js";
+import { photo, picture } from "./photos.js";
 import { roster } from "./roster.js";
-import { h, ordinal, teamVars } from "./dom.js";
-import { site, store } from "./site.js";
+import { fixed, h, ordinal, teamVars } from "./dom.js";
+import { parFor, site, store } from "./site.js";
 import { message } from "./app.js";
 
 const field = (id, label, control, hint) => h("div", { class: "field" }, h("label", { for: id }, label), control, hint && h("p", { class: "hint", id: `${id}-hint` }, hint));
 
-export const makeView = async ({ signal }) => {
+export const makeView = async ({ signal, teamCode }) => {
 	const bases = Object.entries(site.bases).sort(([, a], [, b]) => b.firstSeason - a.firstSeason || b.startingSeason - a.startingSeason);
 	if (!bases.length) return message("No starting leagues", "Try again later.", h("a", { class: "btn", href: "#/" }, "All challenges"));
 	const base = h("select", { id: "base", onchange: () => fillTeams() }, bases.map(([id, b]) => h("option", { value: id }, b.label)));
@@ -23,22 +22,32 @@ export const makeView = async ({ signal }) => {
 	phone.addEventListener("change", position, {signal});
 	let loading;
 	signal.addEventListener("abort", () => loading?.abort(), { once: true });
+	const expected = h("div",{class:"expected"});
+	const benchmark = () => {
+		const average = parFor({baseId:base.value, tid:Number(team.value)}, Number(seasons.value));
+		expected.hidden = average === null;
+		expected.replaceChildren("Computer’s average, standard rules", h("b",null,average === null ? "" : fixed(average)));
+	};
 	const current = () => site.bases[base.value].teams.find((t) => t.tid === Number(team.value));
 	const showTeam = () => {
 		const t = current();
 		loading?.abort();
 		loading = new AbortController();
 		const b = site.bases[base.value];
-		const club = site.scenarios.find(c => c.team === t.name && Math.abs(c.year - b.startingSeason) < 2);
+		// These source photos match both the club and the season of the save.
+		const matching = { "2005-0": "shaq-lal", "2008-0": "durant-sea", "2019-0": "kawhi-tor" };
+		const club = site.scenarios.find(c => c.id === matching[base.value] && c.team === t.name && photo(c));
 		profile.replaceChildren(h("h2", null, t.name),
-			h("div", {class:"club-preview",vars:teamVars(t.colors)}, picture(club ?? {...t, custom:true,year:b.startingSeason}, "card"),badge(t)),
+			h("div", {class:club ? "club-preview" : "club-emblem",vars:teamVars(t.colors)}, club && picture(club, "card"),badge(t)),
 			h("div", { class: "teampreview" }, h("strong", null, `Rating ${Math.round(t.shownOvr ?? t.startOvr)}`), `Starts ${ordinal(t.startRank)} of ${b.teams.length}`),
-			roster({ ...t, file: b.file }, loading.signal));
+			roster({ ...t, file: b.file }, loading.signal), expected);
+		benchmark();
 	};
 	const fillTeams = () => {
 		const b = site.bases[base.value], keep = b.teams.find((t) => t.abbrev === team.selectedOptions[0]?.dataset.abbrev);
 		team.replaceChildren(...[...b.teams].sort((x, y) => x.name.localeCompare(y.name)).map((t) => h("option", { value: String(t.tid), "data-abbrev": t.abbrev }, t.name)));
-		if (keep) team.value = String(keep.tid);
+		const initial = keep ?? b.teams.find(t=>t.abbrev === teamCode);
+		if (initial) team.value = String(initial.tid);
 		showTeam();
 	};
 	const seasons = h("input", { id: "seasons", type: "number", min: 1, max: 10, step: 1, required: true, value: "5", inputmode: "numeric", oninput: () => mark() });
@@ -46,7 +55,10 @@ export const makeView = async ({ signal }) => {
 		seasons.value = String(n);
 		mark();
 	} }, String(n)));
-	const mark = () => quick.forEach((b) => b.setAttribute("aria-pressed", String(b.textContent === seasons.value)));
+	const mark = () => {
+		quick.forEach((b) => b.setAttribute("aria-pressed", String(b.textContent === seasons.value)));
+		benchmark();
+	};
 	const options = (list) => list.map(([label, v]) => h("option", { value: String(v) }, label));
 	const difficulty = h("select", { id: "difficulty" }, options(DIFFICULTIES));
 	difficulty.value = "0";
@@ -85,6 +97,6 @@ export const makeView = async ({ signal }) => {
 					h("fieldset", { class: "choices" }, h("legend", null, h("h2", null, "Restrictions")), checks),
 					field("title", "Title (optional)", title), field("story", "Story (optional)", story)),
 				error, h("button", { class: "btn primary big" }, "Create challenge"))),
-			h("aside",{class:"side-a"},stories("Recent starts",site.scenarios.slice(0,3))),side),
+			side),
 	};
 };

@@ -2,8 +2,10 @@ import { h } from "./dom.js";
 import { packDef } from "./challenge.js";
 import { ROOT, GAME, challengeLink, copyButton, markStarted, runJob, saveBlob, slug, toast } from "./site.js";
 
-export const handoff = () => "The game opens in a new tab. Wait for Done!, then " +
-	(matchMedia("(max-width:740px)").matches ? "scroll down and " : "") + "press Create league.";
+const instruction = () => "In the game tab, wait for Done!, then " + (matchMedia("(max-width:740px)").matches ? "scroll down and " : "") + "press ";
+const handoff = () => instruction() + "Create league.";
+export const handoffHint = () => h("small", {class:"handoff"}, instruction(),
+	h("span", {class:"game-button"}, "Create league", h("img", {src:"pointer.svg",width:14,height:17,alt:""})));
 export const invite = (c, cls = "textbtn", label = "Invite") => copyButton(label, () => challengeLink(c), "Invite link copied", cls);
 const gameUrl = (url) => GAME + "/new_league#url=" + encodeURIComponent(url);
 const build = (c, signal) => runJob({
@@ -25,7 +27,7 @@ const dataUrl = (blob) => new Promise((resolve, reject) => {
 const launchCustom = async (c, button) => {
 	// Open while the click still has user activation. The game never gets an opener.
 	const tab = window.open("about:blank", "_blank");
-	if (!tab) return toast("Allow pop-ups to open the game.");
+	if (!tab) return manualSetup(c, "The game tab was blocked.");
 	tab.opener = null;
 	const doc = tab.document;
 	doc.title = "Loading your league";
@@ -33,12 +35,12 @@ const launchCustom = async (c, button) => {
 	button.disabled = true;
 	try {
 		const url = gameUrl(await dataUrl(await build(c, new AbortController().signal)));
-		if (tab.closed) return;
+		if (tab.closed) return manualSetup(c, "The game tab closed before loading.");
 		tab.location.replace(url);
 		launched(c);
 	} catch (e) {
-		if (!tab.closed) doc.body.replaceChildren(h("p", null, e.message), h("p", null, "Download the file from the challenge page."));
-		toast(e.message);
+		if (!tab.closed) tab.close();
+		manualSetup(c, e.message);
 	} finally {
 		button.disabled = false;
 	}
@@ -55,7 +57,9 @@ export const progressActions = (c) => h("div", { class: "progress-actions" },
 	h("button", { type: "button", class: "btn primary", onclick: () => document.getElementById("league-file").click() }, "Upload finished league"),
 	play(c, "Open a new copy", "textbtn"));
 
-export const fallback = (c, signal) => {
+export const manualSetup = (c, error) => {
+	const controller = new AbortController();
+	const { signal } = controller;
 	const button = h("button", { class: "textbtn", onclick: async () => {
 		button.disabled = true;
 		try {
@@ -66,7 +70,13 @@ export const fallback = (c, signal) => {
 			button.disabled = false;
 		}
 	} }, "Download league file");
-	return h("details", { class: "fallback" }, h("summary", null, "Manual setup"),
-		h("div", { class: "actions" }, button, h("a", { href: GAME + "/new_league", target: "_blank", rel: "noopener" }, "Open Basketball GM")),
+	const dialog = h("dialog", { class: "fallback", "aria-label":"Manual setup" },
+		h("div", {class:"bar"}, h("h2",null,"Manual setup"), h("button",{class:"close",onclick:()=>dialog.close()},"Close")),
+		error && h("p",{class:"error"},error),
+		h("div", { class: "actions" }, c.custom ? button : h("a",{href:new URL(c.file,ROOT).href,download:""},"Download league file"),
+			h("a", { href: GAME + "/new_league", target: "_blank", rel: "noopener" }, "Open Basketball GM")),
 		h("p", null, "Under Customize, choose Upload league file."));
+	dialog.addEventListener("close",()=>{ controller.abort(); dialog.remove(); });
+	document.body.append(dialog);
+	dialog.showModal();
 };

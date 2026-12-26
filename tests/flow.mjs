@@ -29,11 +29,14 @@ await run({}, async ({ open, url }) => {
 	assert.equal(await solo.locator(".report .points .category:visible").count(), 5);
 	assert.equal(await solo.locator(".proof,.box, .share input").count(), 0);
 	await checkSheet(solo.locator(".report .sheet"), [64.7]);
+	assert.equal(await solo.locator(".final .average").innerText(), "21.5 points better than the computer");
+	assert.equal(await solo.locator(".grade").count(),0);
+	assert.equal(await solo.locator(".category th small").first().innerText(), "267-143");
 	await go(solo, "#/scoring");
 	await checkSheet(solo.locator(".sheet"), [64.7]);
 	await go(solo, "#/standings");
 	assert.equal(await solo.locator(".totals tbody tr").count(), 1);
-	assert.equal(await solo.locator(".totals tbody td").nth(2).innerText(), "0-0");
+	assert.equal(await solo.locator(".totals tbody td").nth(1).innerText(), "0-0");
 	assert.equal(await solo.locator(".best").count(), 0);
 	await solo.getByRole("button", {name:"Invite"}).waitFor();
 	await solo.context().close();
@@ -50,6 +53,9 @@ await run({}, async ({ open, url }) => {
 	await go(started, "#/challenge/fix-luka");
 	await action.getByText("Upload finished league").waitFor();
 	assert.equal(await started.locator(".feature .handoff").count(),0);
+	const step = started.waitForEvent("filechooser");
+	await started.locator(".steps button").click();
+	assert.equal(await (await step).element().getAttribute("id"),"league-file");
 	await started.context().close();
 	const page = await open();
 	const main = () => page.locator("main").innerText();
@@ -164,7 +170,11 @@ await run({}, async ({ open, url }) => {
 	assert.equal(await page.getByRole("radio").count(), 0);
 	assert.equal(await page.locator(".box thead a").count(), 2);
 	assert.equal(await page.locator(".share input").count(),0);
-	await upload(page, "bad.json", {practice:true});
+	await upload(page,"bad.json");
+	await page.locator("dialog .notice a").waitFor();
+	assert.equal(await page.locator("dialog .notice a").innerText(),"64.7");
+	assert.doesNotMatch(await page.locator("dialog").innerText(), /Official score saved/);
+	await page.getByRole("button",{name:"Save as practice"}).click();
 	await page.getByRole("heading", { name: "Practice run" }).waitFor();
 
 	await splitSeries(page);
@@ -184,9 +194,9 @@ await run({}, async ({ open, url }) => {
 	const top = page.locator(".totals tbody tr").first();
 	assert.equal(await top.locator("th").innerText(), "Sam");
 	assert.equal(await top.locator(".best").count(), 1);
-	assert.equal(await top.locator("td").nth(2).innerText(), "1-0");
-	assert.equal(await page.locator(".totals tbody tr").filter({hasText:"Bob"}).locator("td").nth(2).innerText(), "1-2");
-	assert.equal(await page.locator(".totals tbody tr").filter({hasText:"Ann"}).locator("td").nth(1).innerText(), "3");
+	assert.equal(await top.locator("td").nth(1).innerText(), "1-0");
+	assert.equal(await page.locator(".totals tbody tr").filter({hasText:"Bob"}).locator("td").nth(1).innerText(), "1-2");
+	assert.equal(await page.locator(".totals tbody tr").filter({hasText:"Ann"}).locator("td").nth(2).innerText(), "3");
 	assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 	assert.equal(await page.locator(".match").first().locator(".best").count(), 0);
 	assert.ok(await page.getByRole("button", {name:"Invite"}).count());
@@ -226,6 +236,7 @@ await run({}, async ({ open, url }) => {
 	await page.locator(".challenge h1").waitFor();
 	const link = await copied(page, "Copy invite link");
 	await page.getByText("Invite link copied").waitFor();
+	await page.getByRole("button",{name:"Copied",exact:true}).waitFor();
 	await page.locator("#toast").waitFor({state:"hidden"});
 	assert.equal(await page.locator("#toast").textContent(), "");
 	assert.equal(await page.locator(".story .steps li").count(),3);
@@ -236,11 +247,16 @@ await run({}, async ({ open, url }) => {
 	assert.equal(await cat.locator("h1").innerText(), '<img src=x onerror="window.pwned=1">');
 	assert.equal(await cat.evaluate(() => window.pwned), undefined);
 	const game = JSON.parse(gunzipSync(await playCustom(cat, ".feature .play")));
-	await cat.locator(".fallback summary").click();
+	await cat.locator(".feature .progress-actions").waitFor();
+	assert.equal(await cat.locator(".fallback").count(),0);
+	await cat.evaluate(()=>{ window.savedOpen=window.open; window.open=()=>null; });
+	await cat.getByText("Open a new copy").click();
+	await cat.evaluate(()=>{ window.open=window.savedOpen; });
 	const file = cat.waitForEvent("download");
 	await cat.getByRole("button", { name: "Download league file" }).click();
 	const ga = JSON.parse(gunzipSync(readFileSync(await (await file).path()))).gameAttributes;
 	assert.deepEqual(game.gameAttributes, ga);
+	await cat.keyboard.press("Escape");
 	await go(cat, "#/");
 	await cat.getByRole("button", {name:"Custom",exact:true}).click();
 	await cat.locator(".cards .progress-actions .btn").waitFor();
@@ -269,8 +285,11 @@ await run({}, async ({ open, url }) => {
 		assert.ok(await cat.getByRole("link", { name: "All challenges" }).count(), h);
 	}
 	await go(page, "#/you");
+	assert.equal(await page.locator(".backup").getAttribute("open"),null);
+	await page.locator(".backup summary").click();
 	const code = await copied(page, "Copy backup code");
 	await go(cat, "#/you");
+	await cat.locator(".backup summary").click();
 	await cat.getByLabel("Backup code",{exact:true}).fill(code);
 	await cat.getByRole("button", { name: "Restore" }).click();
 	await cat.getByRole("link", { name: "Ann" }).waitFor();
