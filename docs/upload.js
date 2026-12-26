@@ -15,7 +15,8 @@ dialog.append(h("div", { class: "bar" }, title, close), status, body);
 
 const saveOptions = (c, a) => {
 	const locked = store.mine(c.id);
-	const official = !locked && !a.errors.length;
+	const seen = !locked && store.seen(c, a);
+	const official = !locked && !seen && !a.errors.length;
 	const name = h("input", { id: "player-name", maxlength: LIMITS.name, autocomplete: "nickname", required: true });
 	const save = (kind) => {
 		try {
@@ -33,13 +34,14 @@ const saveOptions = (c, a) => {
 		locked && h("p", {class:"notice"}, "You already have an official score: ",
 			h("a", {href:`#/result/${c.id}/${locked.pid}/report`, onclick:()=>dialog.close()}, fixed(scored(locked,c).total)),
 			". You can still get a recap of this run."),
+		seen && h("p", {class:"notice"}, "You've already had a recap of this run, so it can't go on the leaderboard."),
 		official && store.me.name && h("p",{class:"saving-as"},"Saving as ",h("b",null,store.me.name)),
 		official && h("p",null,"You'll see your score after saving"),
 		official && !store.me.name && h("div", { class: "field" }, h("label", { for: name.id }, "Leaderboard name"), name),
 		h("div", { class: "save-options" },
 			official && h("div", null, h("button", { class: "btn primary" }, "Save official score"),h("small",null,"This can't be changed")),
 			h("div", null, h("button", { type: "button", class: "btn", onclick: () => save("practice") }, "Just get a recap"),
-				h("small", null, "Not on the leaderboard"))));
+				h("small", null, official ? "This run can't go on the leaderboard later" : "Not on the leaderboard"))));
 };
 
 const review = (c, a) => {

@@ -32,12 +32,13 @@ const shownTeam = (d, tid) => teamOvr(d.players.filter((p) => p.tid === tid && !
 const baseInfo = (id, file) => {
 	if (bases[id]) return bases[id];
 	const d = load(id), season = d.gameAttributes.season, late = d.gameAttributes.phase >= 3;
-	const ranked = d.teams.filter((t) => !t.disabled).sort((a, b) => d._ovr[b.tid] - d._ovr[a.tid]);
+	const seen = new Map(d.teams.map((t) => [t.tid, shownTeam(d, t.tid)]));
+	const ranked = d.teams.filter((t) => !t.disabled).sort((a, b) => seen.get(b.tid) - seen.get(a.tid) || d._ovr[b.tid] - d._ovr[a.tid]);
 	return (bases[id] = {
 		label: late ? `Summer ${season} (before the draft)` : `${yr(season)} preseason`,
 		startingSeason: d.gameAttributes.startingSeason, firstSeason: late ? season + 1 : season,
 		startLabel: late ? `Summer ${season}, right before the draft` : `Before the ${yr(season)} season`, file,
-		teams: d.teams.filter((t) => !t.disabled).map((t) => ({ tid: t.tid, abbrev: t.abbrev, name: `${t.region} ${t.name}`, colors: t.colors, ...(t.imgURL && { logo: t.imgURL }), startOvr: d._ovr[t.tid], shownOvr: shownTeam(d, t.tid), startRank: ranked.indexOf(t) + 1 })).sort((a, b) => a.name.localeCompare(b.name)),
+		teams: d.teams.filter((t) => !t.disabled).map((t) => ({ tid: t.tid, abbrev: t.abbrev, name: `${t.region} ${t.name}`, colors: t.colors, ...(t.imgURL && { logo: t.imgURL }), startOvr: d._ovr[t.tid], shownOvr: seen.get(t.tid), startRank: ranked.indexOf(t) + 1 })).sort((a, b) => a.name.localeCompare(b.name)),
 	});
 };
 const SRID = { GS: "GSW", NYC: "NYK", SA: "SAS", BKN: "BRK", NOL: "NOP" };

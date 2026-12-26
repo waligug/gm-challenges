@@ -128,6 +128,11 @@ export class Store {
 		});
 		return rec;
 	}
+	// A run whose score has already been shown can't become the official one.
+	seen(challenge, analysed) {
+		const key = (r) => JSON.stringify(r.run.seasons.map((s) => [s.season, s.won, s.lost, s.playoffRoundsWon, s.revenue, s.expense]));
+		return this.practice(challenge.id).some((r) => key(r) === key(analysed));
+	}
 	savePractice(challenge, analysed, now = Date.now()) {
 		const rec = this.#build(challenge, analysed, now);
 		this.update((s) => {
