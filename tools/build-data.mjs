@@ -1,10 +1,10 @@
-// node tools/build-data.mjs <gen dir>. Turns generated leagues and simulations into docs/data and docs/leagues.
+// node tools/build-data.mjs <gen dir> [other gen dir for sims]. Turns generated leagues and simulations into docs/data and docs/leagues.
 import fs from "node:fs"; import zlib from "node:zlib"; import path from "node:path";
 import { SCENARIOS } from "./scenarios.mjs";
 import { useRealTeams } from "./nba.mjs";
 import { prepareLeague } from "../docs/lib/league.js";
 import { scoreRun, SCORE_VERSION } from "../docs/lib/score.js";
-const gen = process.argv[2], docs = path.join(import.meta.dirname, "../docs"), SEASONS = 5;
+const gen = process.argv[2], simDir = `${process.argv[3] ?? gen}/sims`, docs = path.join(import.meta.dirname, "../docs"), SEASONS = 5;
 const cache = {};
 // The generator runs in the game's test mode, which gives made-up players placeholder names. Swap in real ones, the same way every build.
 const nameLists = JSON.parse(fs.readFileSync(`${gen}/../zengm/data/names.json`, "utf8")).countries;
@@ -64,9 +64,9 @@ for (const s of SCENARIOS) { const b = `${s.season}-${s.phase}`; bytes += add(s,
 { const c = out.find((s) => s.id === "bobcats-cha"); if (c.team !== "Charlotte Bobcats") throw new Error(`bobcats-cha is ${c.team}`); }
 const par = {}, stats = []; let sims = Infinity;
 for (const b in bases) {
-	const files = fs.readdirSync(`${gen}/sims`).filter((f) => f.startsWith(`${b}-`) && Number(f.slice(b.length + 1, -5)) < 90);
+	const files = fs.readdirSync(simDir).filter((f) => f.startsWith(`${b}-`) && Number(f.slice(b.length + 1, -5)) < 90);
 	sims = Math.min(sims, files.length);
-	const runs = files.map((f) => JSON.parse(fs.readFileSync(`${gen}/sims/${f}`, "utf8")).runs);
+	const runs = files.map((f) => JSON.parse(fs.readFileSync(`${simDir}/${f}`, "utf8")).runs);
 	par[b] = {};
 	for (const t of bases[b].teams) par[b][t.tid] = Array.from({ length: 10 }, (_, i) => {
 		const scores = runs.map((r) => scoreRun({ seasons: r[t.tid].seasons.slice(0, i + 1), futureRatio: r[t.tid].future[i], fired: false }, { seasons: i + 1, startOvr: t.startOvr }));

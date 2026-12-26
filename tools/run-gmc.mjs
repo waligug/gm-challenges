@@ -2,8 +2,8 @@
 import { spawn } from "node:child_process"; import fs from "node:fs";
 const { SCENARIOS } = await import("../../gm-challenges/tools/scenarios.mjs");
 const [mode, from = 0, to = 0, conc = 8] = process.argv.slice(2);
-const OUT = new URL("../gen2", import.meta.url).pathname.slice(1).replaceAll("%20", " ");
-const bases = [...new Set(SCENARIOS.map((s) => `${s.season}-${s.phase}`)), "random-a", "random-b", "random-c"];
+const OUT = new URL("../gen3", import.meta.url).pathname.slice(1).replaceAll("%20", " ");
+const bases = [...new Set(SCENARIOS.map((s) => `${s.season}-${s.phase}`))];
 const jobs = [];
 for (let n = +from; n <= +to; n++) for (const b of bases) if (!fs.existsSync(mode === "base" ? `${OUT}/base/${b}.json` : `${OUT}/sims/${b}-${n}.json`)) jobs.push([b, n]);
 console.log(jobs.length, "jobs"); const fails = [];

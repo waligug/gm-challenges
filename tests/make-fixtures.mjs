@@ -17,7 +17,7 @@ const makeBase = (seed, startingSeason, phase) => {
 	}
 	return {
 		version: 68, startingSeason,
-		gameAttributes: { season: startingSeason, startingSeason, phase, difficulty: 0, salaryCap: 154647, salaryCapType: "soft", numGamesPlayoffSeries: [{ start: null, value: [7, 7, 7, 7] }], userTid: 0, godMode: false },
+		gameAttributes: { season: startingSeason, startingSeason, phase, difficulty: 0, realPlayerDeterminism: 1, salaryCap: 154647, salaryCapType: "soft", numGamesPlayoffSeries: [{ start: null, value: [7, 7, 7, 7] }], userTid: 0, godMode: false },
 		teams: TEAMS.map(([abbrev, name, a, b], tid) => ({ tid, abbrev, region: name.split(" ").slice(0, -1).join(" "), name: name.split(" ").at(-1), colors: [a, b, "#ffffff"], seasons: [], disabled: false })),
 		players, draftPicks: TEAMS.flatMap((_, tid) => [1, 2, 3].flatMap((y) => [1, 2].map((round) => ({ tid, originalTid: tid, round, season: startingSeason + y })))), events: [],
 	};

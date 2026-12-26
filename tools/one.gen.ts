@@ -52,6 +52,7 @@ test("gen", async () => {
 	if (real && startPhase >= PHASE.PLAYOFFS) for (const k of ["awards", "draftLotteryResults", "playoffSeries"]) keptKeys.add(k);
 	if (fromBase) for (const k of Object.keys(data)) keptKeys.add(k);
 	const settings: any = getDefaultSettings();
+	if (fromBase) for (const k of Object.keys(settings)) if (data.gameAttributes[k] !== undefined && !Array.isArray(data.gameAttributes[k])) settings[k] = data.gameAttributes[k]; // like the New League page does
 	await league.createStream(data, {
 		confs: data.gameAttributes?.confs ?? last(defaultGameAttributes.confs).value,
 		divs: data.gameAttributes?.divs ?? last(defaultGameAttributes.divs).value,
@@ -84,6 +85,7 @@ test("gen", async () => {
 			(runs[t.tid] ??= { seasons: [], future: [] }).seasons = r.seasons;
 			runs[t.tid].future.push(r.futureRatio);
 		}
+		if (process.env.RATINGS && n <= 5) fs.writeFileSync(`${OUT}/ratings-${BASE}-${N}-${n}.json`, JSON.stringify(d.players.map((p: any) => ({ pid: p.pid, tid: p.tid, born: p.born.year, draft: p.draft.year, r: p.ratings.at(-1), name: p.firstName + " " + p.lastName }))));
 		console.log(BASE, N, "season", n, Date.now() - t0, "ms");
 	}
 	fs.writeFileSync(`${OUT}/sims/${BASE}-${N}.json`, JSON.stringify({ base: BASE, first, runs }));
