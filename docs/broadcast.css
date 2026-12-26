@@ -1,5 +1,6 @@
 /* Team index and banners */
-footer a, footer a:hover { color:white; margin-left:10px; }
+footer a { color:white; margin-left:10px; }
+@media(hover:hover) { footer a:hover { color:white; } }
 .uniform.logo img { width:100%; height:auto; display:block; }
 .team-picker { display:flex; align-items:stretch; margin:-14px -14px 12px; background:linear-gradient(white 40%,#daeafa); border-bottom:1px solid #8da7cb; }
 .team-picker b,.scroll-teams { display:grid; place-items:center; color:white; background:var(--navy); font:bold 12px Arial,sans-serif; padding:0 10px; white-space:nowrap; }
@@ -7,7 +8,8 @@ footer a, footer a:hover { color:white; margin-left:10px; }
 .scroll-teams { font-size:25px; min-width:34px; }
 .scroll-teams[hidden] { display:none; }
 .teams button { flex:1 0 35px; padding:3px; display:grid; place-items:center; }
-.teams button:hover,.teams [aria-pressed=true] { background:#b6deff; box-shadow:inset 0 -3px #c01824; }
+@media(hover:hover) { .teams button:hover { background:#b6deff; box-shadow:inset 0 -3px #c01824; } }
+.teams [aria-pressed=true] { background:#b6deff; box-shadow:inset 0 -3px #c01824; }
 .teams button:focus-visible { outline-offset:-3px; }
 .teams .uniform { width:24px; }
 .teams .logo { width:31px; }
@@ -94,7 +96,7 @@ footer a, footer a:hover { color:white; margin-left:10px; }
 .category th { position:relative; }
 .ledger .category th small { display:block; font:normal 12px/1.25 Arial,sans-serif; margin:2px 0 0; color:#2c425d; white-space:normal; }
 .ledger .category th a { display:block; padding-left:13px; text-decoration:none; }
-.ledger .category th a:hover { text-decoration:underline; }
+@media(hover:hover) { .ledger .category th a:hover { text-decoration:underline; } }
 .category th::before { position:absolute; left:7px; top:10px; }
 .scoring .category th > span { display:block; padding-left:14px; }
 @media(max-width:925px) {

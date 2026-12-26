@@ -5,7 +5,7 @@ import { lineScore } from "./linescore.js";
 import { newsFrame } from "./photos.js";
 import { cup } from "./playoffs.js";
 
-import { best, facts, scoringLink, pointRows, signed, stacks } from "./sheet.js";
+import { best, scoringLink, pointRows, signed, stacks } from "./sheet.js";
 
 export const pair = (c, a, b) => `#/compare/${c.id}/${a.pid}/${b.pid}`;
 export const scoreLink = (c, r) => `#/result/${c.id}/${r.pid}/report`;
@@ -21,7 +21,7 @@ const summary = (r) => {
 export const shareResult = (c, rec, multi) => {
 	const include = h("input", { type: "checkbox" });
 	return h("div", { class: "share" },
-		copyButton("Share result", async () => rec.name + " finished " + c.title + ". Play it and compare: " + await (include.checked ? boardLink(c) : resultLink(c, [rec])), "Result link copied", "btn primary"),
+		copyButton("Copy link to compare", async () => rec.name + " finished " + c.title + ". Play it and compare: " + await (include.checked ? boardLink(c) : resultLink(c, [rec])), "Result link copied", "btn primary"),
 		multi && store.leaderboard(c).rows.length >= 3 && h("label", null, include, "Include everyone's scores"));
 };
 
@@ -39,20 +39,21 @@ const verdict = (c, [a, b], share) => {
 	const leader = a.categories[biggest.key].points > b.categories[biggest.key].points ? a : b;
 	const other = leader === a ? b : a;
 	const reason = () => {
-		const key = biggest.key;
-		if (key === "playoffs") {
-			const rounds = p => p.run.seasons.reduce((n,s) => n + Math.max(0,s.playoffRoundsWon),0);
-			if (rounds(leader) > rounds(other)) return leader.name + " won " + plural(rounds(leader),"playoff round") + " to " + other.name + "’s " + rounds(other);
-			return leader.name + " had " + facts(leader,c).playoffs;
-		}
-		return leader.name + " · " + facts(leader,c)[key] + " vs " + other.name + " · " + facts(other,c)[key];
+		if (!max) return "All categories tied";
+		const rounds = p => p.run.seasons.reduce((n,s) => n + Math.max(0,s.playoffRoundsWon),0);
+		const gap = fixed(max)+(max===1 ? " point" : " points");
+		if (biggest.key==="playoffs" && rounds(leader)>rounds(other))
+			return leader.name+" won "+plural(rounds(leader),"playoff round")+" to "+other.name+"'s "+rounds(other)+", worth "+gap;
+		if (biggest.key==="record")
+			return leader.name+" went "+record(leader.totals)+" to "+other.name+"'s "+record(other.totals)+", worth "+gap;
+		return leader.name+" gained "+gap+" on "+other.name+" in "+biggest.label.toLowerCase();
 	};
 	const line = (p) => h("a", { class: order && p === winner ? "winner" : null, href: scoreLink(c, p) }, h("span", null, p.name), h("strong", {class:fixed(p.total).length>4 ? "wide" : null}, fixed(p.total)));
 	return h("div", { class: "verdict" },
 		h("div",{class:"match-banner"},newsFrame(c), h("div",null, h("h1",{tabindex:-1},h("a",{href:"#/challenge/"+c.id}, c.title)), h("small",null,seasonName(c.firstSeason)+" "+c.team))),
 		h("div", { class: "scoreboard" }, line(a), line(b)),
 		h("div", { class: "decision" }, h("div", null, h("h3", null, headline),
-		h("p", null, max ? "Biggest gap: " + gaps.filter((g) => g.gap === max).map((g) => g.label).join(" & ") + ", " + fixed(max) : "All categories tied", max > 0 && h("span", {class:"gap-reason"}, reason()))), share));
+		h("p",{class:"gap-reason"},reason())), share));
 };
 
 const integer = (v) => signed(v, String);

@@ -37,7 +37,7 @@ export const go = async (page, hash) => {
 export const upload = async (page, file, { name, practice } = {}) => {
 	await page.locator("#league-file").setInputFiles(fixture(file));
 	if (name) await page.getByLabel("Leaderboard name").fill(name);
-	if (practice || name) await page.getByRole("button", { name: practice ? "Just get a recap" : "Save official score" }).click();
+	if (practice || name) await page.getByRole("button", { name: practice ? "Get recap" : "Save official score" }).click();
 };
 // What a Copy button puts on the clipboard
 export const copied = async (page, button) => {
@@ -52,7 +52,7 @@ export const seedFriend = async (open, file, name) => {
 	const p = await open();
 	await upload(p, file, { name });
 	await p.locator(".result .bigscore").waitFor();
-	const link = await copied(p, "Share result");
+	const link = await copied(p, "Copy link to compare");
 	await p.context().close();
 	return link.split("compare: ").at(-1);
 };

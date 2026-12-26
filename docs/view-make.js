@@ -30,7 +30,7 @@ export const makeView = async ({ signal, teamCode }) => {
 		const tag = difficultyTag(selection);
 		if (tag) profile.querySelector(".teampreview").append(tag);
 		expected.hidden = average === null;
-		expected.replaceChildren("Computer's average, standard rules", h("b",null,average === null ? "" : fixed(average)));
+		expected.replaceChildren(cap.value === "hard" ? "Computer's average with a soft cap" : "Computer's average, standard rules", h("b",null,average === null ? "" : fixed(average)));
 	};
 	const current = () => site.bases[base.value].teams.find((t) => t.tid === Number(team.value));
 	const showTeam = () => {
@@ -67,7 +67,7 @@ export const makeView = async ({ signal, teamCode }) => {
 	const options = (list) => list.map(([label, v]) => h("option", { value: String(v) }, label));
 	const difficulty = h("select", { id: "difficulty" }, options(DIFFICULTIES));
 	difficulty.value = "0";
-	const cap = h("select", { id: "cap", onchange: () => updateTitle() }, options(CAPS));
+	const cap = h("select", { id: "cap", onchange: () => { updateTitle(); benchmark(); } }, options(CAPS));
 	const checks = RESTRICTIONS.map(([k, label, hint]) => h("label", { class: "choice" }, h("input", { type: "checkbox", name: k }), h("span", null, h("strong", null, label), hint && " " + hint)));
 	const deadline = h("input", { id: "deadline", type: "date" });
 	const title = h("input", { id: "title", maxlength: LIMITS.title });

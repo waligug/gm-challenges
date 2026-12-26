@@ -27,7 +27,6 @@
 	.home .card,.home .labels { grid-template-columns:minmax(0,1fr) 104px 62px; gap:6px; padding:7px; }
 	.home .card { background:white; }
 	.home .card:nth-child(4n+3), .home .card:nth-child(4n+4) { background:var(--pale); }
-	.home .card:hover { background:#d5ebff; }
 	.home .index .ongoing .progress-actions { grid-column:1/-1; display:flex; justify-content:end; }
 	.home .index .card .play { min-width:0; width:100%; }
 	.home .headline { gap:7px; }
@@ -47,7 +46,8 @@
 .choice:has(:disabled) { color:#495971; }
 .choice input:disabled { cursor:not-allowed; }
 .scores .bar small { margin-right:auto; }
-.guide-link,.guide-link:hover { color:white; margin-left:auto; font:bold 13px Arial,sans-serif; }
+.guide-link { color:white; margin-left:auto; font:bold 13px Arial,sans-serif; }
+@media(hover:hover) { .guide-link:hover { color:white; } }
 .sheet h2:has(.guide-link) { display:flex; align-items:center; justify-content:space-between; }
 .scoreboard { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; }
 .scoreboard a:first-child { border-right:1px solid #8298b0; }

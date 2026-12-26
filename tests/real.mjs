@@ -17,7 +17,7 @@ await run({ real: true }, async ({ open, url }) => {
 	await go(page,"#/");
 	await page.setViewportSize({width:390,height:844});
 	await page.getByLabel("Pick a team").selectOption("Dallas Mavericks");
-	assert.equal(await page.locator(".card:visible").count(),1);
+	assert.equal(await page.locator(".entry:visible").count(),1);
 	await page.getByRole("button",{name:"All",exact:true}).click();
 	const list = await page.evaluate(() => fetch("data/scenarios.json").then((r) => r.json()));
 	assert.deepEqual(await page.evaluate(async()=>{
@@ -50,9 +50,10 @@ await run({ real: true }, async ({ open, url }) => {
 		} finally { site.photos = saved; }
 	});
 	assert.deepEqual(security, [null, null, 0, 1, "https://example.org/", "<img onerror=alert(1)> · CC", 100, 0]);
-	assert.equal(await page.locator(".card, .feature").count(), list.length);
+	assert.equal(await page.locator(".front-story").count(),3);
+	assert.equal(await page.locator(".ranks:visible").count(),0);
 	await page.screenshot({ path: `${import.meta.dirname}/shots/real-home-phone.png` });
-	assert.equal(await page.locator(".card:visible").count(), 12);
+	assert.equal(await page.locator(".entry:visible").count(), 12);
 	assert.match(await page.locator(".handoff:visible").innerText(), /Scroll to the bottom and press Create league/);
 	for (const [term, text] of [["mavs","Life after Luka"],["doncic","Luka's Lakers"],["greek freak","Giannis"],["luka trade","Life after Luka"]]) {
 		await page.getByLabel("Search challenges").fill(term);
@@ -62,13 +63,14 @@ await run({ real: true }, async ({ open, url }) => {
 	assert.match(await page.locator(".headline").first().innerText(), /Orlando/);
 	await page.getByLabel("Search challenges").fill("");
 	await page.getByRole("button", {name:"Show all 40"}).click();
-	assert.equal(await page.locator(".card:visible").count(), 39);
-	assert.equal(await page.locator(".card .thumbnail > :is(svg,.news-photo):visible").count(),39);
+	assert.equal(await page.locator(".entry:visible").count(), 36);
+	assert.equal(await page.locator(".opener .story-photo > :is(svg,.news-photo):visible").count(),2);
 	for (const c of list) {
 		await go(page, `#/challenge/${c.id}`);
 		assert.equal(await page.locator("h1").innerText(), c.title);
 		assert.equal(await page.locator(".teamline span").first().innerText(),(c.firstSeason-1)+"-"+String(c.firstSeason).slice(-2)+" "+c.team);
-		assert.equal(await page.getByText("What the computer scores running this team").count(),1);
+		assert.equal(await page.getByText("What the computer scores running this team").count(),0);
+		assert.equal(await page.getByText("Set by how the computer does with this team").count(),1);
 		const play = page.locator(".play");
 		assert.equal(await play.getAttribute("target"), "_blank");
 		assert.equal(await play.getAttribute("href"), "https://play.basketball-gm.com/new_league#url=" + encodeURIComponent(url + c.file));
@@ -131,6 +133,7 @@ await run({ real: true }, async ({ open, url }) => {
 	assert.match(await page.locator(".feature .teamline").innerText(), /2026-27 Atlanta Hawks[\s\S]*5 seasons/);
 	await page.locator(".challenge .roster li").first().waitFor();
 	assert.equal(await page.locator("h1").innerText(),"Hawks under a hard cap");
+	assert.match(await page.locator(".profile").innerText(), /average with a soft cap/);
 	assert.equal(await page.locator(".roster li").count(),5);
 	const launched = JSON.parse(gunzipSync(await playCustom(page, ".challenge .play")));
 	assert.equal(launched.gameAttributes.gmcDef.n, 5);

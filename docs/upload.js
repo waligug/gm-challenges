@@ -17,11 +17,11 @@ const saveOptions = (c, a) => {
 	const locked = store.mine(c.id);
 	const seen = !locked && store.seen(c, a);
 	const official = !locked && !seen && !a.errors.length;
-	const name = h("input", { id: "player-name", maxlength: LIMITS.name, autocomplete: "nickname", required: true });
+	const name = h("input", { id: "player-name", maxlength: LIMITS.name, autocomplete: "nickname", required: official, value:store.me.name || "" });
 	const save = (kind) => {
 		try {
 			if (kind === "official" && !store.me.name) store.setName(name.value);
-			const rec = kind === "official" ? store.saveOfficial(c, a) : store.savePractice(c, a);
+			const rec = kind === "official" ? store.saveOfficial(c, a) : store.savePractice(c, a, Date.now(), name.value);
 			site.flash = a.warnings;
 			dialog.close();
 			location.hash = kind === "official" ? `#/result/${c.id}/${rec.pid}` : `#/practice/${c.id}/${rec.at}`;
@@ -30,18 +30,18 @@ const saveOptions = (c, a) => {
 			status.className = "error";
 		}
 	};
-	return h("form", { onsubmit: (e) => { e.preventDefault(); if (official) save("official"); } },
-		locked && h("p", {class:"notice"}, "You already have an official score: ",
-			h("a", {href:`#/result/${c.id}/${locked.pid}/report`, onclick:()=>dialog.close()}, fixed(scored(locked,c).total)),
-			". You can still get a recap of this run."),
-		seen && h("p", {class:"notice"}, "You've already had a recap of this run, so it can't go on the leaderboard."),
+	return h("form", { onsubmit: (e) => { e.preventDefault(); save(official ? "official" : "practice"); } },
+		locked && h("p", {class:"notice"}, "Official score: ",
+			h("a", {href:`#/result/${c.id}/${locked.pid}/report`, onclick:()=>dialog.close()}, fixed(scored(locked,c).total))),
+		seen && h("p", {class:"notice"}, "You’ve already seen this score."),
 		official && store.me.name && h("p",{class:"saving-as"},"Saving as ",h("b",null,store.me.name)),
 		official && h("p",null,"You'll see your score after saving"),
-		official && !store.me.name && h("div", { class: "field" }, h("label", { for: name.id }, "Leaderboard name"), name),
+		(!official || !store.me.name) && h("div", { class: "field" }, h("label", { for: name.id }, official ? "Leaderboard name" : "Name (optional)"), name,
+			official && h("small",null,"Optional for a recap")),
 		h("div", { class: "save-options" },
 			official && h("div", null, h("button", { class: "btn primary" }, "Save official score"),h("small",null,"This can't be changed")),
-			h("div", null, h("button", { type: "button", class: "btn", onclick: () => save("practice") }, "Just get a recap"),
-				h("small", null, official ? "This run can't go on the leaderboard later" : "Not on the leaderboard"))));
+			h("div", null, h("button", { type: "button", class: "btn", onclick: () => save("practice") }, "Get recap"),
+				h("small", null, official ? "Not on the leaderboard, even later" : "Not on the leaderboard"))));
 };
 
 const review = (c, a) => {
@@ -52,7 +52,7 @@ const review = (c, a) => {
 	body.append(h("p", { class: "teamline" }, seasonName(c.firstSeason), " ", c.team, a.usable && ", " + plural(a.run.seasons.length, "season")));
 	if (a.start && !a.start.ok) body.append(startCheck(a.start));
 	if (a.errors.length) body.append(h("div", { class: "notice bad", role: "alert" },
-		h("strong", null, a.usable ? "Practice only" : "Can't score this file"), errors.map((e) => h("p", null, e))));
+		h("strong", null, a.usable ? "Recap only" : "Can't score this file"), errors.map((e) => h("p", null, e))));
 	if (!a.usable) return body.append(...retry());
 	body.append(...a.warnings.map((w) => h("p", { class: "notice" }, w)));
 	// A finished run must be saved before any of its points are shown.
@@ -74,10 +74,10 @@ const review = (c, a) => {
 	const now = Date.now();
 	const r = scored(unpackResult(packResult({ ...a, cid: c.id, pid: store.me.pid, at: now, u: now }), span), span);
 	body.append(scoreBlock(r, parFor(c, span.seasons), c));
-	const [seasons, bars, ...report] = breakdown(r, c);
+	const [bars, seasons, ...report] = breakdown(r, c);
 	body.append(bars);
 	bars.querySelector(".total")?.remove();
-	body.append(h("details", { open: !a.final }, h("summary", null, "Seasons, charts and trades"), seasons, report));
+	body.append(h("details", { open: !a.final }, h("summary", null, "Season details"), seasons, report));
 };
 
 const retry = () => [h("p", null, "In Basketball GM, use Tools > Export League and choose that file."), h("button", { class: "btn primary", onclick: () => {

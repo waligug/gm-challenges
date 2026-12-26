@@ -133,8 +133,9 @@ export class Store {
 		const key = (r) => JSON.stringify(r.run.seasons.map((s) => [s.season, s.won, s.lost, s.playoffRoundsWon, s.revenue, s.expense]));
 		return this.practice(challenge.id).some((r) => key(r) === key(analysed));
 	}
-	savePractice(challenge, analysed, now = Date.now()) {
+	savePractice(challenge, analysed, now = Date.now(), name = this.me.name) {
 		const rec = this.#build(challenge, analysed, now);
+		rec.name = cleanText(name, LIMITS.name) || "No name";
 		this.update((s) => {
 			delete s.started[challenge.id];
 			s.practice[challenge.id] = [rec, ...(s.practice[challenge.id] ?? [])].slice(0, PRACTICE_KEPT);

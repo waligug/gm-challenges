@@ -62,7 +62,7 @@ const youView = async () => {
 						const n = store.restore(await readBackup(code.value), context());
 						code.value = "";
 						await route();
-						toast(`Restored ${plural(n.results, "result")} and ${plural(n.practice, "practice run")}`);
+						toast(`Restored ${plural(n.results, "result")} and ${plural(n.practice, "recap")}`);
 					} catch (err) {
 						error.textContent = err.message;
 					}

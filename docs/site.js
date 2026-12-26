@@ -36,7 +36,8 @@ export const customChallenges = () => store.customs(site.bases).map(fromDef);
 export const find = (id) => site.scenarios.find((c) => c.id === id) ?? customChallenges().find((c) => c.id === id) ?? null;
 export const context = () => ({ bases: site.bases, find, fromDef });
 export const parFor = (c, seasons = c.seasons) => site.par?.[c.baseId]?.[c.tid]?.[seasons - 1] ?? null;
-export const averageLabel = (c) => c.custom && packDef(c.def).r ? "Computer's average, standard rules" : "Computer's average";
+export const averageLabel = (c) => c.custom && c.rules.salaryCapType === "hard" ? "Computer's average with a soft cap" :
+	c.custom && packDef(c.def).r ? "Computer's average, standard rules" : "Computer's average";
 // Rank the stock challenges by their simulated average. Custom teams use the same cutoffs.
 export const difficulty = c => {
 	const avg = parFor(c);

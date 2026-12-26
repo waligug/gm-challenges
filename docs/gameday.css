@@ -27,13 +27,13 @@
 .preview-screen b { margin:3px; color:#066832; }
 .preview-screen strong { background:#0c53af; color:white; padding:3px; position:relative; font-weight:normal; }
 .preview-screen img { position:absolute; bottom:-6px; right:-7px; }
-.cover,.report-cover,.match-banner,.match-title {
+.cover,.match-banner,.match-title {
 	background:repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 4px),linear-gradient(115deg,#0008,#000a),var(--team);
 	color:white; border-bottom:5px solid var(--team2);
 }
 .cover { display:grid; position:relative; grid-template-columns:minmax(0,1fr) 42%; align-items:center; isolation:isolate; border-top:3px solid var(--team); }
 .cover .copy { padding:17px 16px; }
-.cover h1,.report-cover h1,.match-banner h1 { color:white; font:bold 32px/1.04 Arial,sans-serif; letter-spacing:-.7px; text-shadow:2px 2px #0007; margin-bottom:7px; }
+.cover h1,.match-banner h1 { color:white; font:bold 32px/1.04 Arial,sans-serif; letter-spacing:-.7px; text-shadow:2px 2px #0007; margin-bottom:7px; }
 .cover .teamline { gap:6px; align-items:center; font-size:14px; }
 .cover .crest { position:absolute; right:calc(42% - 37px); top:9px; padding:4px; background:white; border:1px solid #78818b; transform:skew(-6deg); z-index:1; }
 .crest .uniform { display:block; width:46px; transform:skew(6deg); }
@@ -42,12 +42,12 @@
 .cover .story-text,.cover .next { font:16px/1.33 Arial,sans-serif; white-space:pre-line; }
 .cover .story-text { max-height:14em; overflow:auto; }
 .cover .actions { margin-top:16px; }
-.cover .textbtn,.cover .textbtn:hover,.report-cover a,.report-cover .textbtn,.match-banner a,.match-title a { color:white; }
-.cover .btn,.report-cover .btn { border:1px solid white; }
+.cover .textbtn,.match-banner a,.match-title a { color:white; }
+.cover .btn { border:1px solid white; }
 .cover .notice { color:#00224a; }
 .cover .extra-rules { margin:6px 0; color:white; }
-.cover .news-frame,.report-cover .news-frame,.match-banner .news-frame { background:var(--team); }
-.cover .news-frame img.news-photo,.report-cover .news-frame img.news-photo { width:100%; height:auto; }
+.cover .news-frame,.match-banner .news-frame { background:var(--team); }
+.cover .news-frame img.news-photo { width:100%; height:auto; }
 .challenge .lineup h2,.trade-log h2,.season-history h2,.match-board h2,.related h2,.make > section > h2,.make legend h2,.paired-log summary {
 	background:none; color:var(--red); font:bold 15px/1.3 Verdana,sans-serif; letter-spacing:2px;
 	text-transform:uppercase; text-align:left; border-bottom:2px solid #003684; padding:0 0 5px;
@@ -81,19 +81,6 @@
 .ledger .category .reason { line-height:1.16; }
 
 /* The postgame report */
-.report-cover { display:grid; grid-template-columns:minmax(0,1fr) 34% 30%; grid-template-rows:auto 1fr auto; align-items:center; }
-.report-cover .news-frame { grid-area:1/3/4/4; border-left:3px solid white; }
-.report-team { padding:8px 15px; display:flex; align-items:center; gap:12px; grid-column:1/3; border-bottom:1px solid #fff6; }
-.report-team .uniform { width:46px; padding:2px; background:white; }
-.report-team a { font:bold 21px Arial,sans-serif; }
-.report-team small { display:block; margin-top:3px; }
-.report-cover .identity { padding:10px 15px; }
-.report-cover .scoreblock { flex-direction:column; gap:3px; color:white; text-align:center; padding:5px 10px; }
-.report-cover .bigscore { font:bold 60px/1.12 Arial,sans-serif; color:white; text-shadow:2px 2px #000; }
-.report-cover .bigscore small { color:white; font:bold 15px Arial,sans-serif; }
-.report-cover .average { font:bold 16px/1.2 Arial,sans-serif; text-wrap:balance; }
-.report-cover .actions { grid-column:1/3; background:#0003; margin:0; padding:7px 15px; }
-.report-cover .btn { padding-block:5px; }
 .result .flow { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:14px; }
 .line-score { grid-column:1/-1; margin:0; min-width:0; }
 .line-score > h2 { background:var(--navy); color:white; font:bold 14px Arial,sans-serif; text-transform:uppercase; letter-spacing:1px; }
@@ -123,7 +110,7 @@
 	.flow .charts { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 .scores:not(.broadcast) .score-sheet .bar { background:var(--navy); }
-.report-cover .team-photo .portrait, .team-banner .team-photo .portrait { height:auto; }
+.team-banner .team-photo .portrait { height:auto; }
 @media(max-width:740px) { .chart text { font-size:14px; } }
 .chart figcaption { flex-wrap:wrap; }
 .trade-log { grid-column:1/-1; }
@@ -230,18 +217,6 @@
 	.lineup-cards ol li { padding:6px; }
 	.lineup-cards ol strong { font-size:15px; }
 	.lineup-cards ol b { display:flex; align-items:baseline; gap:5px; font-size:29px; }
-	.report-cover { grid-template-columns:minmax(0,1fr) 39%; }
-	.report-cover .news-frame { grid-area:1/2; border:0; }
-	.report-team { padding:7px; grid-column:1; gap:6px; border:0; }
-	.report-team a { font-size:17px; }
-	.report-team .uniform { width:38px; }
-	.report-cover .identity { grid-column:1/-1; border-top:1px solid #fff7; padding:5px 9px; }
-	.report-cover .identity h1 { font-size:22px; margin:0; }
-	.report-cover .scoreblock { grid-column:1/-1; flex-direction:row; gap:9px; padding:5px 9px 10px; flex-wrap:nowrap; }
-	.report-cover .bigscore { font-size:43px; }
-	.report-cover .average { font-size:15px; text-align:left; }
-	.report-cover .actions { padding:6px 9px; }
-	.report-cover .share { flex-wrap:wrap; }
 	.line-score .seasons th:first-child { width:18%; }
 	.line-score .seasons :is(th,td) { padding:5px 1px; font-size:12px; }
 	.seasons .year td strong,.line-score .seasons .finish-line { font-size:12px; }
@@ -284,8 +259,6 @@
 .feature .teamline .length { white-space:nowrap; padding-left:7px; border-left:1px solid currentColor; }
 .example-play .progress-actions { flex-wrap:wrap; }
 .example-play:has(.progress-actions) > div { flex-wrap:wrap; }
-.report-cover .news-frame:has(img.news-photo) { align-self:stretch; display:flex; flex-direction:column; }
-.report-cover .news-frame img.news-photo { min-height:0; flex:1; height:0; width:100%; }
 @media(min-width:926px) {
 	.feature .steps { grid-template-columns:minmax(204px,1.6fr) .75fr 1.15fr .8fr; }
 	.feature .steps li:nth-child(3) { font-size:12px; }
@@ -298,7 +271,6 @@
 	.cover .teamline span:first-child { flex-basis:100%; }
 	.cover .teamline { align-content:start; min-height:45px; }
 	.cover .news-frame { align-self:center; }
-	.report-cover .news-frame:has(img.news-photo) { min-height:88px; }
 	.feature .steps li:last-child { border-top:1px solid #b2c9e3; }
 	.home .feature .steps li:last-child { border-top:0; }
 	.progress-actions .btn { white-space:nowrap; }
@@ -314,7 +286,7 @@
 .preview h2 { color:white; text-align:center; }
 .home .feature:has(.progress-actions) .actions { clear:both; padding-top:6px; }
 .home .hero .credit,.preview .credit,.news-frame .credit,.team-photo .credit { display:block; padding:3px 5px; margin:0; font:12px/1.25 Arial,sans-serif; background:#e4effc; color:var(--navy); text-align:right; }
-.credit a,.report-cover .credit a,.match-banner .credit a { color:#002f7d; display:inline; }
+.credit a,.match-banner .credit a { color:#002f7d; display:inline; }
 .standings > .hint:not(:empty) { margin-block:7px 12px; }
 .seasons tbody :is(td,th) { font-size:14px; }
 .seasons .finish-line span:last-child { display:block; text-wrap:balance; }
@@ -324,8 +296,7 @@
 	.feature .steps .phone-help { font-weight:bold; }
 	.broadcast .decision h3 { font-size:24px; }
 	.preview .credit { grid-column:1/-1; }
-	.credit a,.report-cover .credit a,.match-banner .credit a { display:flex; align-items:center; justify-content:center; text-align:center; min-height:44px; }
-	.report-cover .news-frame img.news-photo { min-height:90px; }
+	.credit a,.match-banner .credit a { display:flex; align-items:center; justify-content:center; text-align:center; min-height:44px; }
 	.seasons .finish-line { min-width:0; }
 	.seasons .year .cup { display:block; margin:auto; }
 	.line-score .seasons thead th { letter-spacing:-.25px; white-space:nowrap; }

@@ -1,30 +1,41 @@
 import { search } from "./search.js";
 import { seasonName, fixed, h, plural } from "./dom.js";
 import { customChallenges, difficultyTag, parFor, site, store } from "./site.js";
-import { play, progressActions } from "./play.js";
+import { play, progressActions, steps } from "./play.js";
 import { feature } from "./view-challenge.js";
-import { picture } from "./photos.js";
+import { picture, byline } from "./photos.js";
 import { badge } from "./art.js";
 
 
 const filter = { era: "all", q: "", team: "" };
 export const resetFilters = () => Object.assign(filter, { era: "all", q: "", team: "" });
 
-const card = ({ c, mine, friends, started, practice }) => {
-	const href = `#/challenge/${c.id}`;
-	return h("li", { class: "card" + (started && !mine ? " ongoing" : "") },
-		h("a", { class: "headline", href }, h("span", { class: "thumbnail" }, picture(c, "card", true)), badge(c),
-			h("span", null, h("strong", null, c.title),
-				h("small", null, [
-					c.custom && c.title.includes(c.team) ? seasonName(c.firstSeason) : seasonName(c.firstSeason) + " " + c.team,
-					c.seasons !== 5 && !c.title.includes(plural(c.seasons, "season")) && plural(c.seasons, "season"),
-				].filter(Boolean).join(" · "), h("span", { class: "phone-rank" }, difficultyTag(c))),
-				(friends || (!mine && started) || practice) && h("small", { class: "state" }, [
-					!mine && started && "In progress · Tools > Export League", friends && (mine ? plural(friends, "other GM") : "Waiting for your score"), practice && "Practice",
-				].filter(Boolean).join(" · ")))),
-		h("span", { class: "rank" }, difficultyTag(c) ?? "-"),
-		mine ? h("a", { class: "scorelink", "aria-label": c.title + " score " + fixed(mine.total), href: `#/result/${c.id}/${mine.pid}` }, fixed(mine.total))
-			: started ? progressActions(c) : play(c));
+const action = ({c,mine,started}) => mine
+	? h("a", {class:"scorelink",href:`#/result/${c.id}/${mine.pid}`, "aria-label":c.title+" score "+fixed(mine.total)},fixed(mine.total))
+	: started ? progressActions(c) : play(c,"Play","textbtn play");
+
+const illustration = c => h("figure", {class:"story-photo"}, picture(c,"card",true), byline(c));
+
+const story = (entry, photo) => {
+	const {c} = entry, href = "#/challenge/"+c.id;
+	return h("article",{class:"front-story"}, photo && illustration(c),
+		h("h3",null,h("a",{href},c.title)),
+		h("p",null,c.tagline),
+		h("div",{class:"story-links"},action(entry),h("a",{href},"Details")));
+};
+
+const entryRow = (entry, opener) => {
+	const {c,mine,started,friends,practice} = entry;
+	const status = [friends && (mine ? plural(friends,"other GM") : "Waiting for your score"),
+		!mine && started && "In progress", practice && "Recap"].filter(Boolean).join(" · ");
+	return h("li",{class:opener ? "entry opener" : "entry"},
+		opener && illustration(c),
+		h("div",{class:"listing"},
+			h("a",{class:"headline",href:"#/challenge/"+c.id},c.title),
+			opener && (c.tagline || c.story) && h("p",null,c.tagline || c.story),
+			h("small",null,seasonName(c.firstSeason)+" "+c.team,c.seasons!==5 && " · "+plural(c.seasons,"season")),
+			status && h("small",{class:"state"},status)),
+		h("div",{class:"entry-action"},difficultyTag(c),action(entry)));
 };
 
 const featured = ["luka-dal","giannis-mil","brown-bos","kat-nyk","mj-chi","kd-okc","wemby-sas","heatles-mia","butler-gsw","kawhi-tor","dame-mil","kd-hou"];
@@ -38,10 +49,10 @@ const daily = (entries) => {
 const rails = () => {
 	const stock = site.scenarios.map((c) => ({ c, stat: parFor(c) })).filter((e) => e.stat !== null).sort((a, b) => b.stat - a.stat);
 	const slots = Math.min(5, Math.ceil(stock.length / 2));
-	const list = (title, items) => items.length > 0 && h("section", null, h("h2", null, title),
+	const list = (title, items) => items.length > 0 && h("section", null, h("h2", null, title), illustration(items[0].c),
 		h("ul", { class: "leaders" }, items.slice(0, 5).map(({ c }) =>
 			h("li", null, h("a", { href: "#/challenge/" + c.id }, c.title),
-				h("div", null, c.abbrev + " · " + seasonName(c.firstSeason))))));
+				h("div", null, badge(c), seasonName(c.firstSeason)+" "+c.abbrev)))));
 	return stock.length > 0 && h("aside", { class:"ranks" },
 		list("Easy starts", stock.slice(0, slots)), list("Hard starts", stock.slice(slots).reverse()));
 };
@@ -62,7 +73,7 @@ export const homeView = ({signal}) => {
 	if (customs.length) eras.push(["custom","Custom"]);
 	if (entries.some((e) => e.mine || e.started || e.practice || e.friends)) eras.push(["my","My games"]);
 	if (!eras.some(([id]) => id === filter.era)) filter.era = "all";
-	const list = h("ul", { class: "cards" });
+	const list = h("div", { class: "catalog" });
 	const latest = Object.values(site.bases).sort((a,b)=>b.startingSeason-a.startingSeason)[0];
 	const clubs = new Map((latest?.teams ?? []).map(t => [t.name, {...t, team:t.name}]));
 	for (const { c } of entries) clubs.set(c.team,c);
@@ -97,30 +108,51 @@ export const homeView = ({signal}) => {
 		draw();
 	}});
 	const count = h("span", { role: "status" });
-	const hero = feature(lead.c, true);
-	const cards = new Map(entries.map((e) => [e, card(e)]));
-	const more = h("button", { class: "btn more", onclick: () => {
-		list.classList.remove("limited");
-		more.hidden = true;
-		list.children[12]?.querySelector("a").focus({ preventScroll: true });
-	} });
-	const heading = () => h("div", { class: "labels" }, h("span", null, "Team & season"), h("span", { class: "rank" }, "Difficulty"));
-	const labels = h("div", {class:"list-head"}, heading(), heading());
+	const pool = entries.filter(e=>e!==lead && !e.c.custom && !e.mine && !e.started && !e.friends && e.c.tagline);
+	const stories = Array.from({length:Math.min(3,pool.length)},(_,i)=>pool[(day()*3+i)%pool.length]);
+	const edition = h("div",{class:"edition"},feature(lead.c,true),
+		stories.map((e,i)=>story(e,i===1)), !lead.started && !lead.mine && steps(lead.c,true));
+	let expanded = false;
+	const more = h("button", {class:"btn more",onclick:()=>{
+		const shown = new Set([...list.querySelectorAll(".headline")].map(a=>a.href));
+		expanded = true;
+		draw();
+		[...list.querySelectorAll(".headline")].find(a=>!shown.has(a.href))?.focus();
+	}});
+	const group = (heading,items,limit) => {
+		if (!items.length) return null;
+		return h("section",{class:"catalog-group"},h("h3",null,heading),
+			h("ul",null,items.slice(0,limit).map((entry,i)=>entryRow(entry,i===0))));
+	};
 	const draw = () => {
 		const shown = search(entries.filter(({ c, mine, started, practice, friends }) =>
 			filter.team ? c.team === filter.team : filter.era === "all" || c.era === filter.era || (filter.era === "my" && (mine || started || practice || friends))), filter.q);
 		menu.value = filter.team;
 		for (const button of strip.children) button.setAttribute("aria-pressed", String(filter.team === button.title));
-		hero.hidden = !!filter.team || !!filter.q.trim() || filter.era !== "all";
-		const rest = shown.filter((e) => hero.hidden || e !== lead);
-		if (!hero.hidden) rest.sort((a,b) => Number(waiting.includes(b)) - Number(waiting.includes(a)));
-		list.replaceChildren(...rest.map((entry) => cards.get(entry)));
-		more.hidden = hero.hidden || rest.length <= 12;
+		const flat = !!filter.team || !!filter.q.trim() || filter.era==="my";
+		edition.hidden = flat || filter.era!=="all";
+		const rest = edition.hidden ? shown : shown.filter(e=>e!==lead && !stories.includes(e));
+		if (!edition.hidden) rest.sort((a,b)=>Number(waiting.includes(b))-Number(waiting.includes(a)));
+		const groups = [
+			["Recent",rest.filter(e=>!e.c.custom && e.c.era!=="classic")],
+			["Classics",rest.filter(e=>!e.c.custom && e.c.era==="classic")],
+			["Custom",rest.filter(e=>e.c.custom)]
+		].filter(([,items])=>items.length);
+		// Divide the first twelve slots among the available groups.
+		const limits = groups.map(()=>0);
+		if (!flat) for (let n=0; n<Math.min(12,rest.length);) {
+			for (const [i,[,items]] of groups.entries()) if (limits[i]<items.length && n<12) {
+				limits[i]++;
+				n++;
+			}
+		}
+		more.hidden = edition.hidden || expanded || rest.length<=12;
 		more.textContent = "Show all " + shown.length;
-		list.classList.toggle("limited", !more.hidden);
-		if (!rest.length) list.append(h("li", { class: "empty" },
+		list.classList.toggle("flat",flat);
+		list.replaceChildren(...(flat ? [h("ul",null,rest.map(e=>entryRow(e,false)))] :
+			groups.map(([heading,items],i)=>group(heading,items,more.hidden ? items.length : limits[i]))));
+		if (!rest.length) list.append(h("div", { class: "empty" },
 			filter.team ? ["No challenge yet for the " + filter.team + ". ", h("a",{href:"#/make/"+encodeURIComponent(clubs.get(filter.team).abbrev)}, "Create one")] : "No matching challenges", h("button", { class: "textbtn", onclick: () => { resetFilters(); document.querySelector(".filters input").value = ""; draw(); } }, "Show all challenges")));
-		labels.hidden = !rest.length;
 		count.textContent = filter.team || shown.length;
 		for (const b of buttons) b.setAttribute("aria-pressed", String(!filter.team && b.dataset.era === filter.era));
 	};
@@ -131,13 +163,14 @@ export const homeView = ({signal}) => {
 	draw();
 	return { title: "", body: h("div", null, h("div", {class:"team-picker"}, h("b",null, "Pick a team"), strip, scroll, menu), h("div", { class: "home" },
 		h("div", { class: "center" },
-			h("p", { class: "intro" }, "Take over a real NBA team in ", h("b", null, "Basketball GM"), " and compare scores with friends. The game is free to play in your browser."),
-			hero),
+			h("div",{class:"front-intro"},h("p",{class:"intro"},"Rebuild a real NBA team in ",h("b",null,"Basketball GM")," and compare scores with friends."),
+				h("button",{class:"textbtn find-game",onclick:()=>{input.focus();input.scrollIntoView({block:"center"});}},"Search")),
+			edition),
 		rails(),
 		h("section", { class: "index" },
 				h("h2", null, "Challenges ", count),
 				h("div", { class: "filters" },
 					h("div", { class: "tabs", role: "group", "aria-label": "Filter challenges" }, buttons),
 					input),
-				labels, list, more))) };
+				list, more))) };
 };

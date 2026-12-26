@@ -1,5 +1,5 @@
-import { compareResults } from "./lib/score.js";
-import { seasonName, h, fixed, teamVars } from "./dom.js";
+import { compareResults, winPct } from "./lib/score.js";
+import { seasonName, h, fixed, record, teamVars } from "./dom.js";
 import { customChallenges, parFor, site, started, store } from "./site.js";
 import { best, signed } from "./sheet.js";
 import { pair, scoreLink, titles } from "./board.js";
@@ -62,7 +62,7 @@ const challengeRow = ({ c, mine, byId, winner }, managers) => {
 		h("div", { class: "match-title" }, picture(c,"card",true), badge(c),
 			h("a", { href }, c.title), h("small", null, seasonName(c.firstSeason), played.length > 1 && h("span", null, played.length+" GMs"))),
 		!mine ? h("div", { class: "pending" },
-			names(played), " finished", started(c) ? progressActions(c) : play(c))
+			h("span",null,names(played)," finished",h("small",null,"Hidden until you finish ",c.title)), started(c) ? progressActions(c) : play(c))
 			: h("table", { "aria-label": c.title }, h("tbody", null, played.map(({ pid }) => {
 				const r = byId.get(pid);
 				return h("tr", null, h("th", { scope: "row" }, r.name, r.isMe && " (you)"),
@@ -74,13 +74,46 @@ const challengeRow = ({ c, mine, byId, winner }, managers) => {
 			invite(c)));
 };
 
+// Locked boards expose only the participants' names. Never read their scores here.
+const leaders = (managers, games) => {
+	const unlocked = games.filter(g=>g.mine);
+	if (!unlocked.length) return null;
+	const scores = unlocked.flatMap(({c,byId})=>Array.from(byId.values(), r=>({
+		pid:r.pid,name:r.name,href:scoreLink(c,r),value:r.total,run:r.run
+	})));
+	const seasons = scores.flatMap(r=>r.run.seasons.map(s=>({...r,value:winPct(s),label:record(s)})));
+	const margins = unlocked.flatMap(({c,byId})=>{
+		const players = [...byId.values()];
+		return players.flatMap((a,i)=>players.slice(i+1).flatMap(b=>{
+			const [winner,loser] = compareResults(a,b)<0 ? [a,b] : [b,a];
+			if (winner.total<=loser.total) return [];
+			const first = loser.isMe ? loser : winner;
+			return [{name:winner.name,href:pair(c,first,first===winner ? loser : winner),value:Math.round((winner.total-loser.total)*10)/10}];
+		}));
+	});
+	const championships = managers.filter(g=>g.titles>0).map(g=>{
+		const best = scores.filter(s=>s.pid===g.pid).sort((a,b)=>titles(b)-titles(a))[0];
+		return {name:g.name,value:g.titles,label:String(g.titles),href:best.href};
+	});
+	const item = (label, rows) => {
+		const high = Math.max(...rows.map(s=>s.value));
+		const tied = rows.filter(s=>s.value===high);
+		const top = tied[0];
+		const names = [...new Set(tied.map(s=>s.name))];
+		return h("li",null,top ? h("a",{href:top.href},label) : h("span",null,label),
+			top ? h("div",null,names.join(", "),h("b",null,top.label ?? fixed(high))) : h("div",null,"None yet"));
+	};
+	return h("aside",{class:"leaders-rail"},h("section",null,h("h2",null,"Leaders"),
+		h("ul",{class:"leaders"},item("Best score",scores),item("Most titles",championships),item("Best season",seasons),item("Biggest win",margins))));
+};
+
 export const standingsView = () => {
 	const { managers, games } = collect();
 	return { title:"Overall standings", body:h("div",{class:"league standings"},
 		h("h1",{tabindex:-1},"Overall standings"),
 		games.length ? [
 			h("p",{class:"hint"},"GMs are ranked by head-to-head wins, then margin over the computer’s average, then average score."),
-			totals(managers,store.me.pid),
+			totals(managers,store.me.pid),leaders(managers,games),
 			h("section",{class:"match-board"},h("h2",null,"Matchups"),
 				h("ul",{class:"matches"},games.map(g=>challengeRow(g,managers))))
 		] : example(true)) };

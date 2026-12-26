@@ -18,9 +18,10 @@ await run({ real: true }, async ({open}) => {
 			await audit(page,name+"-"+width);
 			await page.screenshot({path:path(name+"-"+width+".png"), fullPage:name !== "catalog"});
 		};
-		if (await page.locator(".card:visible").count() !== 12) throw Error("Uncollapsed catalog");
+		if (await page.locator(".entry:visible").count() !== 12) throw Error("Uncollapsed catalog");
 		await shot("catalog");
 		await shot("catalog-full");
+		if (width===390 && !await page.locator(".hero").evaluate(el=>el.offsetWidth===el.parentElement.clientWidth)) throw Error("Narrow lead photo");
 		await page.getByRole("button", {name:"Show all 40"}).click();
 		await shot("catalog-all");
 		await page.getByLabel("Search challenges").fill("Chicago");
@@ -105,10 +106,12 @@ await run({ real: true }, async ({open}) => {
 			await page.getByRole("button", {name:"Save official score"}).click();
 			await page.locator(".report .sheet").waitFor();
 			await shot("live-result");
-			if (width === 1280 && !await page.locator(".report .flow").evaluate(flow=>
-				flow.querySelector(".sheet table").getBoundingClientRect().bottom === flow.querySelector(".charts").getBoundingClientRect().bottom
-			)) throw Error("Report panels are misaligned");
+			if (!await page.locator(".flow .sheet + .line-score").count()) throw Error("Missing season log after points");
 			if (width === 1280) {
+				if (!await page.locator(".flow").evaluate(el => {
+					const chart = el.querySelector(".charts"), trades = el.querySelector(".trade-log");
+					return !chart || chart.offsetTop===trades.offsetTop && chart.offsetHeight===trades.offsetHeight;
+				})) throw Error("Revenue left a gap next to trades");
 				const dl = page.waitForEvent("download");
 				await page.getByRole("button", { name: "Save image" }).click();
 				await (await dl).saveAs(decodeURI(path("live-card.png")));
@@ -188,6 +191,8 @@ await run({}, async ({ open, problems }) => {
 		await shot("challenge-locked");
 		await go(page,"#/");
 		await shot("waiting");
+		await go(page,"#/standings");
+		await shot("locked-standings");
 		await go(page,"#/challenge/fix-luka");
 		await upload(page, "notleague.json");
 		await page.locator("dialog .error").waitFor();
@@ -235,8 +240,16 @@ await run({}, async ({ open, problems }) => {
 		await page.locator(".totals").waitFor();
 		await shot("multiple");
 		await upload(page, "fired.json", {practice:true});
-		await page.getByRole("heading", { name: "Practice run" }).waitFor();
+		await page.getByRole("heading", { name: "Your run" }).waitFor();
 		await shot("result-fired");
+		if (size.width===390 && !await page.locator(".recap-actions").evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight)) throw Error("Recap actions below the fold");
+		await page.locator(".recap summary").click();
+		await shot("recap-preview");
+		if (label==="phone") {
+			const dl = page.waitForEvent("download");
+			await page.getByRole("button",{name:"Save image"}).click();
+			await (await dl).saveAs(decodeURI(path("recap-only.png")));
+		}
 		await go(page, "#/challenge/fix-luka");
 		await shot("challenge-done");
 		await page.getByText("All stats").click();

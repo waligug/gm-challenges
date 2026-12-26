@@ -1,4 +1,4 @@
-import { h } from "./dom.js";
+import { h, plural } from "./dom.js";
 import { lastSeason, packDef } from "./challenge.js";
 import { ROOT, GAME, challengeLink, copyButton, markStarted, runJob, saveBlob, slug, toast } from "./site.js";
 
@@ -12,7 +12,7 @@ export const steps = (c,home) => h("ol",{class:"steps"},
 	h("li",null,"Play " + c.seasons + (c.seasons === 1 ? " season" : " seasons")),
 	h("li",null,h("div",null,"Tools > Export League",h("small",null,home?"After the last playoffs or if fired":"After the " + lastSeason(c) + " playoffs or if fired"))),
 	h("li",null,h("button",{type:"button",class:"textbtn",onclick:()=>document.getElementById("league-file").click()},"Upload here")));
-export const invite = (c, cls = "textbtn", label = "Invite") => copyButton(label, () => challengeLink(c), "Invite link copied", cls);
+export const invite = (c, cls = "textbtn", label = "Invite") => copyButton(label, async () => c.title + ", " + plural(c.seasons, "season") + ". Play it and compare: " + await challengeLink(c), "Invite link copied", cls);
 const gameUrl = (url) => GAME + "/new_league#url=" + encodeURIComponent(url);
 const build = (c, signal) => runJob({
 	job: "build", url: new URL(c.file, ROOT).href, challenge: c, def: packDef(c.def),

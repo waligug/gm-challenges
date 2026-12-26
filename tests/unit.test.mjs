@@ -1,4 +1,5 @@
 // node --test tests/unit.test.mjs
+import { runStory } from "../docs/run-story.js";
 import { search } from "../docs/search.js";
 import { rankManagers } from "../docs/rank.js";
 import test from "node:test";
@@ -209,4 +210,21 @@ test("search ranks matches across the team, stars and story, ignoring punctuatio
 	assert.deepEqual(search(catalog,"nonexistent Dončić!"), []);
 	assert.deepEqual(search(catalog,"luka trade").map(({c})=>c.id), ["luka-dal","luka-lal"]);
 	assert.equal(search(catalog,"jordan")[0].c.id,"mj-chi");
+});
+
+
+test("result headlines use actual seasons, championships and dismissal", () => {
+	const story = (rounds,fired=false) => runStory(luka,{
+		name:"Pat",total:60,fired,run:{seasons:rounds.map((n,i)=>({
+			season:2026+i,won:48,lost:34,playoffRoundsWon:n,numPlayoffRounds:4,ovrEnd:60
+		}))}
+	},50);
+	assert.equal(story([4]).headline,"Mavericks win the 2026 title");
+	assert.match(story([0]).summary,/48-34 in 2025-26/);
+	assert.equal(story([4,1,4]).headline,"Mavericks win two titles");
+	assert.match(story([4,1,4]).summary,/2026 and 2028/);
+	assert.equal(story([-1,-1]).headline,"Mavericks miss the playoffs in both seasons");
+	assert.match(story([0,3]).headline,/2027 Finals/);
+	assert.match(story([0],true).headline,/fire Pat after one season/);
+	assert.doesNotThrow(()=>story([],true));
 });

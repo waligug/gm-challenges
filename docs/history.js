@@ -29,7 +29,7 @@ export const gameList = games => h("section", {class:"games"}, h("h2",null,"Your
 			h("div", {class:"game-state"},
 				mine ? h("a",{href:"#/result/"+c.id+"/"+mine.pid},fixed(mine.total), mine.fired && " · Fired") :
 				(started || pending || !practice) && h("a",{href:game}, started ? "In progress" : pending ? "Waiting for you" : "Ready to play"),
-				practice && h("a",{href:"#/practice/"+c.id+"/"+practice.at},"Practice report")));
+				practice && h("a",{href:"#/practice/"+c.id+"/"+practice.at},"Your recap")));
 	})));
 
 export const seasonLog = games => {
