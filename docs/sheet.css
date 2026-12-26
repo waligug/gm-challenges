@@ -28,7 +28,6 @@
 	.box .points .category td:not(.limit,.gap) { position: relative; }
 	.box .points .category .track { position: absolute; top: calc(50% - 3px); left: 10px; right: 72px; margin: 0; }
 }
-.box .category td:not(.gap,.limit) { font-size: 15px; }
 .box .category th { padding-left: 8px; }
 dialog .sheet { margin-top: 8px; }
 dialog .sheet h2 { display: none; }
@@ -43,15 +42,14 @@ dialog .sheet td, dialog .sheet th { padding-block: 4px; }
 	.scale b { width: 26%; font-size: 12px; }
 	.box.ledger th, .box.ledger td { padding-inline: 3px; }
 	.box.ledger .limit { width: 36px; }
-	.box.ledger :is(.category,.total) td { font-size: 13px; }
-	.box.ledger .total td { font-size: 14px; }
+	.box.ledger tbody .category > * { font-size: 13px; }
+	.box.ledger .total > * { font-size: 14px; }
 	.box.ledger.trio { min-width: 0; }
 	.box.ledger.trio th:first-child { width: 23%; }
 	.box.ledger.trio thead th { font-size: 12px; }
 	.box.ledger.duel th:first-child { width: 26%; }
-	.box.ledger .category th { font-size: 12px; }
+	.box.ledger .records tr > * { font-size: 12px; }
 	.box.ledger .category th::before { display: none; }
 	.box.ledger .category th { border-left: 4px solid var(--color); }
-	.box.ledger .gap { font-size: 12px; }
 	.box.duel th:last-child { width: 16%; }
 }

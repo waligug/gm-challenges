@@ -1,8 +1,8 @@
-import { h, record, money } from "./dom.js";
+import { h, record, money, seasonName } from "./dom.js";
 import { finish } from "./playoffs.js";
-import { playoffLabel } from "./lib/score.js";
+import { playoffValue, winPct } from "./lib/score.js";
 
-// A wide season log is split at five on phones and at ten on desktop.
+// A wide season log is split into groups of five.
 export const lineScore = (c, players) => {
 	const solo = players.length === 1;
 	const count = solo ? players[0].run.seasons.length : c.seasons;
@@ -17,16 +17,15 @@ export const lineScore = (c, players) => {
 		const row = p => cells(solo ? "Record" : p.name,i=>{
 			const year = p.run.seasons[i];
 			if (!year) return h("td",null,"-");
-			const top = key => {
-				const wins = players.map(r=>r.run.seasons[i]?.[key]).filter(Number.isFinite);
-				return wins.length>1 && year[key]===Math.max(...wins) && wins.filter(w=>w===year[key]).length===1;
-			};
-			const star = key => top(key) && h("span",{class:"star", title:"Best"},"★");
-			return h("td", {class:playoffLabel(year)==="Champions" ? "champ" : null},
-				h("strong",null,star("won"),record(year)),h("div",null,star("playoffRoundsWon"),finish(year,true)));
+			// Compare playoff finishes first, then regular-season records.
+			const others = players.filter(r=>r !== p).map(r=>r.run.seasons[i]).filter(Boolean);
+			const best = others.length > 0 && others.every(other =>
+				(playoffValue(year) - playoffValue(other) || winPct(year) - winPct(other)) > 0);
+			return h("td", best ? {class:"best-season",title:"Best season"} : null,
+				best && h("span",{class:"sr"},"Best season"),h("strong",null,record(year)),h("div",null,finish(year)));
 		},"year");
 		return h("table",{class:"seasons", "aria-label":"Season by season"},
-			h("thead",null,h("tr",null,h("th",{scope:"col"},solo?"Season":"GM"), years.map(i=>h("th",{scope:"col"},c.firstSeason+i)))),
+			h("thead",null,h("tr",null,h("th",{scope:"col"},solo?"Season":"GM"), years.map(i=>h("th",{scope:"col"},seasonName(c.firstSeason+i))))),
 			h("tbody",{class:"years expanded"},players.map(row),solo && [
 				stat("Rating",s=>s.ovrEnd,Math.round),stat("Profit",s=>s.revenue-s.expense,money)]));
 	};
@@ -35,6 +34,6 @@ export const lineScore = (c, players) => {
 	const wrap = h("section",{class:"line-score"},h("h2",null,"Season by season"),
 		h("div",{class:"year-groups"},chunks));
 	if (solo) return wrap;
-	return h("details",{class:"paired-log",open:!matchMedia("(max-width:740px)").matches},
+	return h("details",{class:"paired-log",open:true},
 		h("summary",null,"Season by season"),wrap);
 };

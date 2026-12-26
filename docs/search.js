@@ -1,3 +1,4 @@
+import { seasonName } from "./dom.js";
 const aliases = {
 	DAL: "mavs", PHI: "sixers 76ers", CLE: "cavs", MIN: "wolves twolves",
 	GSW: "dubs", POR: "blazers", SEA: "sonics", NYK: "ny", OKC: "oklahoma city",
@@ -17,7 +18,7 @@ export const search = (entries, query) => {
 		const details = words([c.tagline, c.story].join(" "));
 		// The Lakers and Dallas saves cover opposite sides of the same trade.
 		if (c.id === "luka-lal") details.push("trade");
-		const team = words([c.team, c.abbrev, c.year, aliases[c.abbrev]].join(" "));
+		const team = words([c.team, c.abbrev, c.year, c.firstSeason, seasonName(c.firstSeason), aliases[c.abbrev]].join(" "));
 		if ([...title, ...stars, ...details].includes("giannis")) details.push("greek", "freak");
 		const surnames = c.stars.map(p => words(p.name).at(-1));
 		const fields = [title, surnames, team, details, stars];

@@ -1,6 +1,6 @@
 import { CAPS, DIFFICULTIES, LIMITS, RESTRICTIONS, defId, defaultTitle, normalizeDef } from "./challenge.js";
 import { badge } from "./art.js";
-import { photo, picture } from "./photos.js";
+import { byline, photo, picture } from "./photos.js";
 import { roster } from "./roster.js";
 import { fixed, h, teamVars } from "./dom.js";
 import { difficultyTag, parFor, site, store } from "./site.js";
@@ -30,7 +30,7 @@ export const makeView = async ({ signal, teamCode }) => {
 		const tag = difficultyTag(selection);
 		if (tag) profile.querySelector(".teampreview").append(tag);
 		expected.hidden = average === null;
-		expected.replaceChildren("Computer's average, standard rules", h("b",null,average === null ? "" : fixed(average)),h("small",null,"What the computer scores running this team"));
+		expected.replaceChildren("Computer's average, standard rules", h("b",null,average === null ? "" : fixed(average)));
 	};
 	const current = () => site.bases[base.value].teams.find((t) => t.tid === Number(team.value));
 	const showTeam = () => {
@@ -45,7 +45,7 @@ export const makeView = async ({ signal, teamCode }) => {
 		profile.replaceChildren(h("h2", null, t.name),
 			h("div", {class:club ? "club-preview" : "club-emblem",vars:teamVars(t.colors)}, club && picture(club, "card"),badge(t)),
 			h("div", { class: "teampreview" }, h("strong", null, `Rating ${Math.round(t.shownOvr ?? t.startOvr)}`)),
-			roster({ ...t, file: b.file }, loading.signal), expected);
+			roster({ ...t, file: b.file }, loading.signal), club && byline(club), expected);
 		benchmark();
 	};
 	const fillTeams = () => {

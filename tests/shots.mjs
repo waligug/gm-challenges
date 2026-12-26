@@ -1,4 +1,5 @@
-// node tests/shots.mjs   Screenshots of every screen into tests/shots, and a check for sideways overflow.
+// node tests/shots.mjs   Screenshots of every screen into tests/shots, with geometry, typography and contrast checks.
+import { audit, findings } from "./audit.mjs";
 import { existsSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { fiveGMs, go, run, seedFriend, splitSeries, upload } from "./browser.mjs";
@@ -8,11 +9,12 @@ mkdirSync(DIR, { recursive: true });
 const path = (n) => new URL(n, DIR).pathname.replace(/^\/(\w:)/, "$1");
 
 await run({ real: true }, async ({open}) => {
-	await Promise.all([1280,390].map(async width => {
+	await Promise.all([1280,768,390].map(async width => {
 		const page = await open({width, height:850}, {reducedMotion:"reduce"});
 		const shot = async (name) => {
 			await page.locator("main img:visible").evaluateAll(images => Promise.all(images.map(i=>{ i.loading="eager"; return i.decode(); })));
 			if (await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth)) throw Error(name);
+			await audit(page,name+"-"+width);
 			await page.screenshot({path:path(name+"-"+width+".png"), fullPage:name !== "catalog"});
 		};
 		if (await page.locator(".card:visible").count() !== 12) throw Error("Uncollapsed catalog");
@@ -27,6 +29,9 @@ await run({ real: true }, async ({open}) => {
 		await shot("standings-new");
 		await go(page,"#/you");
 		await shot("profile-new");
+		await go(page,"#/scoring");
+		await page.locator(".details summary").first().click();
+		await shot("scoring-new");
 		await go(page,"#/credits");
 		await shot("credits");
 		const photoCount = await page.locator(".credits li").count();
@@ -53,6 +58,9 @@ await run({ real: true }, async ({open}) => {
 		}
 		await go(page,"#/challenge/luka-dal");
 		await shot("dallas");
+		await page.locator(".cover .credit a").click();
+		await page.locator(".credits li").first().waitFor();
+		if (!await page.locator(".credits li").first().locator('a[href="#/challenge/luka-dal"]').count()) throw Error("Wrong photo credit");
 		await go(page,"#/make");
 		await page.locator(".roster").waitFor();
 		await shot("create");
@@ -65,6 +73,10 @@ await run({ real: true }, async ({open}) => {
 		await page.locator(".feature .play").click();
 		await page.locator(".next").waitFor();
 		await shot("started");
+		if (width === 1280 && !await page.locator(".feature .actions").evaluate(el=>{
+			const rects = [...el.querySelectorAll("a,button")].map(e=>e.getBoundingClientRect());
+			return Math.max(...rects.map(r=>r.top)) < Math.min(...rects.map(r=>r.bottom));
+		})) throw Error("In-progress controls wrapped");
 		await page.locator(".progress-actions .btn").first().waitFor();
 		// Review every team in the live feature and header layouts, including long headlines.
 		for (const home of [true, false]) {
@@ -80,6 +92,7 @@ await run({ real: true }, async ({open}) => {
 				}, {home, start});
 				if (await page.locator(stack + " :is(svg.scene,img.news-photo,img.portrait-img)").count() !== 10 || await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth)) throw Error("Scene layout " + start);
 				await page.locator(stack + " img").evaluateAll(images => Promise.all(images.map(i=>i.decode())));
+				await audit(page,stack+"-"+start+"-"+width);
 				await page.locator(stack).screenshot({path:path(start + "-" + (home ? "features" : "headers") + width + ".png")});
 			}
 		}
@@ -91,6 +104,9 @@ await run({ real: true }, async ({open}) => {
 			await page.getByRole("button", {name:"Save official score"}).click();
 			await page.locator(".report .sheet").waitFor();
 			await shot("live-result");
+			if (width === 1280 && !await page.locator(".report .flow").evaluate(flow=>
+				flow.querySelector(".sheet table").getBoundingClientRect().bottom === flow.querySelector(".charts").getBoundingClientRect().bottom
+			)) throw Error("Report panels are misaligned");
 			if (width === 1280) {
 				const dl = page.waitForEvent("download");
 				await page.getByRole("button", { name: "Download image" }).click();
@@ -118,6 +134,7 @@ await run({}, async ({ open, problems }) => {
 		const page = await open(size, { reducedMotion: "reduce", ...more });
 		const shot = async (name) => {
 			await page.waitForTimeout(250);
+			await audit(page,name+"-"+label);
 			await page.screenshot({ path: decodeURI(path(`${name}-${label}.png`)), fullPage: !(await page.locator("dialog[open]").count()) });
 			const wide = await page.evaluate(() => {
 				const w = document.documentElement.clientWidth;
@@ -129,24 +146,31 @@ await run({}, async ({ open, problems }) => {
 		const solo = await open(size, {reducedMotion:"reduce", ...more});
 		await upload(solo, "good.json", {name:"Ann"});
 		await solo.locator(".report .seasons").waitFor();
+		await audit(solo,"solo-"+label);
 		await solo.screenshot({path:path("solo-"+label+".png"), fullPage:true});
 		await go(solo,"#/");
+		await audit(solo,"after-one-"+label);
 		await solo.screenshot({path:path("after-one-"+label+".png"), fullPage:true});
 		await go(solo,"#/standings");
+		await audit(solo,"solo-standings-"+label);
 		await solo.screenshot({path:path("solo-standings-"+label+".png"),fullPage:true});
 		await solo.goto(links[0]);
 		await solo.locator(".verdict").waitFor();
+		await audit(solo,"duel-"+label);
 		await solo.screenshot({path:path("duel-"+label+".png"),fullPage:true});
 		await splitSeries(solo);
 		await go(solo, "#/standings");
+		await audit(solo,"two-gms-"+label);
 		await solo.screenshot({path:path("two-gms-"+label+".png"),fullPage:true});
 		await fiveGMs(solo);
 		await solo.reload();
 		await solo.locator(".totals").waitFor();
+		await audit(solo,"five-gms-"+label);
 		await solo.screenshot({path:path("five-gms-"+label+".png"),fullPage:true});
 		if (await solo.evaluate(() => document.documentElement.scrollWidth > innerWidth)) problems.push("Standings overflow");
 		await solo.getByRole("link", {name:"Compare", exact:true}).nth(1).click();
 		await solo.locator(".verdict").waitFor();
+		await audit(solo,"tie-"+label);
 		await solo.screenshot({path:path("tie-"+label+".png"),fullPage:true});
 		await solo.context().close();
 		await go(page, "#/standings");
@@ -200,7 +224,7 @@ await run({}, async ({ open, problems }) => {
 		if (size.width === 1280 && await page.evaluate(()=>document.body.scrollHeight>1000)) problems.push("Long comparison");
 		if (label === "phone") {
 			await page.locator(".paired-log summary").click();
-			await shot("seasons-open");
+			await shot("seasons-closed");
 		}
 		await splitSeries(page);
 		await go(page,"#/standings");
@@ -254,5 +278,8 @@ await run({}, async ({ open, problems }) => {
 		});
 		await shot("ten-seasons");
 	};
-	await Promise.all([session("desktop", { width: 1280, height: 850 }), session("phone", { width: 390, height: 844 }, { isMobile: true, hasTouch: true })]);
+	await Promise.all([session("desktop", { width: 1280, height: 850 }), session("tablet",{width:768,height:900}), session("phone", { width: 390, height: 844 }, { isMobile: true, hasTouch: true })]);
 });
+
+
+if (findings.size) throw Error(findings.size+" distinct layout or contrast failures");

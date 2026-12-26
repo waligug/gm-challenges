@@ -1,8 +1,7 @@
 /* The starting lists flank the photo. The catalog takes the full column. */
-.team-menu, .corner-credit, .labels + .labels { display:none; }
+.team-menu, .labels + .labels { display:none; }
 .home .index { grid-column:1/-1; margin:0; min-width:0; }
 .home .ranks { order:2; }
-.home .avg-label { text-align:center; font:bold 12px Arial,sans-serif; padding:5px 2px; background:var(--pale); color:var(--navy); }
 .home .leaders li { padding:7px 0; }
 .home .how { font:14px/1.35 Arial,sans-serif; padding:8px; background:var(--pale); border-bottom:1px solid var(--rule); }
 .home .how b { color:var(--navy); margin-right:7px; }
@@ -25,7 +24,7 @@
 @media(min-width:926px) {
 	.list-head,.cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:14px; }
 	.labels + .labels { display:grid; }
-	.home .card,.home .labels { grid-template-columns:minmax(0,1fr) 85px 65px; gap:6px; padding:7px; }
+	.home .card,.home .labels { grid-template-columns:minmax(0,1fr) 104px 62px; gap:6px; padding:7px; }
 	.home .card { background:white; }
 	.home .card:nth-child(4n+3), .home .card:nth-child(4n+4) { background:var(--pale); }
 	.home .card:hover { background:#d5ebff; }
@@ -66,9 +65,9 @@
 .finish-line:has(.cup) .won { background:#ffc43b; border-color:#865200; }
 .finish-line:has(.cup) { font-weight:bold; }
 .seasons tbody th,.season-history tbody th { background:#103b75; color:white; text-align:center; }
-.seasons tbody td:nth-child(2),.season-history tbody td:nth-child(2) { font-weight:bold; color:var(--navy); font-size:16px; white-space:nowrap; }
+.season-history tbody td:nth-child(2) { font-weight:bold; color:var(--navy); white-space:nowrap; }
 .guide label { display:flex; align-items:center; justify-content:space-between; padding:8px; gap:4px; font-weight:bold; }
-.guide td { font-size:16px; color:var(--navy); padding-right:10px; }
+.guide td { font-weight:bold; color:var(--navy); padding-right:10px; }
 .guide .finish-line { align-items:flex-start; }
 .guide .finish-line .rounds { order:2; }
 .guide p { font-weight:bold; }
@@ -120,10 +119,9 @@ dialog .sheet h2:has(.guide-link) { display:none; }
 	.home .leaders li { padding-block:3px; }
 	.home .index { grid-row:2; }
 	.home .center { grid-row:1; }
-	.story .credit { display:none; }
+
 	.team-photo { position:relative; }
-	.team-photo .corner-credit { position:absolute; display:block; height:auto; width:auto; bottom:0; right:0; font:12px Arial,sans-serif; }
-	.corner-credit a { color:white; padding:0 6px 4px; align-items:flex-end !important; background:linear-gradient(transparent 45%, #000d 46%); }
+
 	.story .steps { gap:4px; padding:7px 4px; }
 	.story .steps li { font:bold 12px/1.2 Arial,sans-serif; white-space:normal; }
 	.steps li::before { margin-right:4px; flex:none; width:16px; line-height:17px; font-size:12px; }
@@ -136,7 +134,7 @@ dialog .sheet h2:has(.guide-link) { display:none; }
 	.sheet .ledger th:first-child { width:38%; }
 	.rounds { width:60px; }
 	.finish-line { font-size:12px; }
-	.seasons tbody td:nth-child(2),.season-history tbody td:nth-child(2),.box .years .year td:not(.gap) { font-size:13px; }
+	.box .years .year td:not(.gap) { font-size:13px; }
 	.season-history .finish-line { flex-direction:column; width:auto; gap:4px; }
 	.league .totals thead th:nth-child(3)::after { display:none; }
 	.games li { padding:6px; gap:6px; }

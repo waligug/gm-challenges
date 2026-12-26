@@ -1,5 +1,5 @@
 import { LIMITS, lastSeason, unpackDef } from "./challenge.js";
-import { fixed, h, plural } from "./dom.js";
+import { seasonName, fixed, h, plural } from "./dom.js";
 import { ROOT, find, fromDef, markStarted, parFor, runJob, site, startCheck, store } from "./site.js";
 import { packResult, scored, unpackResult } from "./store.js";
 import { breakdown, scoreBlock } from "./view-result.js";
@@ -34,10 +34,10 @@ const saveOptions = (c, a) => {
 			h("a", {href:`#/result/${c.id}/${locked.pid}/report`, onclick:()=>dialog.close()}, fixed(scored(locked,c).total)),
 			". This run can only be saved as practice."),
 		store.me.name && h("p",{class:"saving-as"},"Saving as ",h("b",null,store.me.name)),
-		official && h("p",{class:"one-try"}, "You can save only one official score per challenge."),
+		h("p",null,"You'll see your score after saving"),
 		official && !store.me.name && h("div", { class: "field" }, h("label", { for: name.id }, "Leaderboard name"), name),
 		h("div", { class: "save-options" },
-			official && h("div", null, h("button", { class: "btn primary" }, "Save official score")),
+			official && h("div", null, h("button", { class: "btn primary" }, "Save official score"),h("small",null,"This can't be changed")),
 			h("div", null, h("button", { type: "button", class: "btn", onclick: () => save("practice") }, "Save as practice"),
 				h("small", null, "Private, unlimited tries"))));
 };
@@ -47,14 +47,18 @@ const review = (c, a) => {
 	status.className = "status";
 	status.textContent = "";
 	const errors = a.errors.filter((t) => !a.start || !t.startsWith("Only "));
-	body.append(h("p", { class: "teamline" }, c.year, " ", c.team, a.usable && ", " + plural(a.run.seasons.length, "season")));
-	if (a.start) body.append(startCheck(a.start));
+	body.append(h("p", { class: "teamline" }, seasonName(c.firstSeason), " ", c.team, a.usable && ", " + plural(a.run.seasons.length, "season")));
+	if (a.start && !a.start.ok) body.append(startCheck(a.start));
 	if (a.errors.length) body.append(h("div", { class: "notice bad", role: "alert" },
 		h("strong", null, a.usable ? "Practice only" : "Can't score this file"), errors.map((e) => h("p", null, e))));
 	if (!a.usable) return body.append(...retry());
 	body.append(...a.warnings.map((w) => h("p", { class: "notice" }, w)));
 	// A finished run must be saved before any of its points are shown.
-	if (a.final) return body.append(saveOptions(c, a));
+	if (a.final) {
+		body.append(saveOptions(c, a));
+		body.querySelector("#player-name")?.focus();
+		return;
+	}
 	const played = a.run.seasons.length;
 	if (!a.final) {
 		markStarted(c, played);
@@ -99,7 +103,7 @@ const open = async (file) => {
 			} else {
 				c = find(id);
 			}
-			if (!c) throw new Error("This league does not match a challenge.");
+			if (!c) throw new Error("Start from a challenge's Play button, then upload that league.");
 			return { job: "score", challenge: c, url: new URL(c.file, ROOT).href };
 		});
 		if (signal.aborted) return;

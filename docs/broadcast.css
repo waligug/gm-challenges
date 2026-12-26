@@ -56,7 +56,7 @@ footer a, footer a:hover { color:white; margin-left:10px; }
 .league .match { margin:0; }
 .league .matches { padding-top:10px; }
 .league .wl, .league .totals th:nth-child(3) { font-weight:bold; background:var(--navy); color:white; }
-.league .wl { background:#c3e0ff; color:#001d49; font-size:17px; }
+.league .wl { background:#c3e0ff; color:#001d49; }
 .league .totals :is(th,td) { padding-block:9px; }
 .league .totals th:nth-child(6) { width:18%; }
 .league .totals th:nth-child(2) { width:24%; }
@@ -111,7 +111,6 @@ footer a, footer a:hover { color:white; margin-left:10px; }
 	.league .totals th:nth-child(4) { width:13%; }
 	.league .totals th:nth-child(3) { width:12%; }
 	.league .totals th:last-child { width:10%; }
-	.league .wl { font-size:14px; }
 	.league .match th { width:43%; }
 	.builder .preview .roster :is(th,td) { padding:4px; }
 	.builder .teampreview { font-size:12px; padding:5px; }
@@ -257,7 +256,7 @@ footer a, footer a:hover { color:white; margin-left:10px; }
 	.profile .club { padding:15px 10px; }
 	.profile .club .uniform { width:74px; }
 	.profile table:not(.roster) :is(th,td), .rules-list :is(th,td) { padding-block:10px; }
-	.profile table:not(.roster) td { font-size:15px; }
+	.profile table:not(.roster) td { font-weight:bold; }
 }
 @media(max-width:740px) {
 	.league .match-title :is(.news-photo,.scene) { display:none; }

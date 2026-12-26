@@ -2,7 +2,7 @@
 import { scene } from "./scenes.js";
 import { jersey, logoURL } from "./art.js";
 import { photo } from "./photos.js";
-import { colors, segments, verdictText } from "./sheet.js";
+import { colors, segments } from "./sheet.js";
 import { MAX } from "./lib/score.js";
 import { fixed } from "./dom.js";
 
@@ -17,7 +17,7 @@ export const resultCard = async ({ challenge, result, par, vars, detail, average
 		x.textAlign = align;
 		x.fillStyle = color;
 		do x.font = `${weight} ${size}px ${FONT}`;
-		while (max && x.measureText(t).width > max && (size -= 2) >= 17);
+		while (max && x.measureText(t).width > max && (size -= 2) >= 16);
 		if (max && x.measureText(t).width > max) {
 			let cut = [...t];
 			while (cut.length > 1 && x.measureText(`${cut.join("")}…`).width > max) cut.pop();
@@ -79,9 +79,19 @@ export const resultCard = async ({ challenge, result, par, vars, detail, average
 	text(fixed(result.total), 216, 422, 104, { ...on, max: 330 });
 	text("out of 100", 216, 457, 24, on);
 	if (par !== null) {
-		text(verdictText(result.total,par), 216, 515, 24, { ...on, max:335 });
+		const gap = Math.round((result.total - par) * 10) / 10;
+		text(!gap ? "Level with the computer" : fixed(Math.abs(gap)) + (gap > 0 ? " above" : " below") + " the computer", 216, 515, 22, { ...on, max:335 });
 	}
-	if (hasPhoto) text(p.credit + " · " + p.license, 216, 580, 18, { ...on, max: 338 });
+	if (hasPhoto) {
+		const lines = [""];
+		x.font = "700 16px " + FONT;
+		for (const word of (p.credit + " · " + p.license).split(" ")) {
+			const line = (lines.at(-1) + " " + word).trim();
+			if (x.measureText(line).width > 338) lines.push(word);
+			else lines[lines.length - 1] = line;
+		}
+		lines.forEach((line, i) => text(line, 216, 580 - (lines.length - 1 - i) * 18, 16, {...on, max:338}));
+	}
 	text(result.name === "No name" ? "Practice" : result.name, 420, 149, 54, { max: 730, color: red });
 	text(detail, 420, 185, 23, { max: par === null ? 730 : 410, weight: 400, color: ink });
 	const entries = Object.entries(result.categories);

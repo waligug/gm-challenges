@@ -1,6 +1,6 @@
 import { compareResults } from "./lib/score.js";
-import { h, fixed, teamVars } from "./dom.js";
-import { averageHelp, customChallenges, parFor, site, started, store } from "./site.js";
+import { seasonName, h, fixed, teamVars } from "./dom.js";
+import { customChallenges, parFor, site, started, store } from "./site.js";
 import { best, signed } from "./sheet.js";
 import { pair, scoreLink, titles } from "./board.js";
 import { invite, play, progressActions } from "./play.js";
@@ -44,7 +44,7 @@ const collect = () => {
 };
 
 const totals = (managers, pid) => h("table", { class: "totals" },
-	h("thead", null, h("tr", null, ["#", "GM", "W-L", "Played", "Avg.", "vs computer's average", "Titles"].map((name) => h("th", { scope:"col", title:name.includes("average") ? averageHelp : null }, name)))),
+	h("thead", null, h("tr", null, ["#", "GM", "W-L", "Played", "Avg.", "vs computer's average", "Titles"].map((name) => h("th", { scope:"col" }, name)))),
 	h("tbody", null, managers.map((gm) => h("tr", null,
 		best(gm.rank === 1 && managers[1]?.rank === 2, gm.rank ?? "-"),
 		h("th", { scope: "row" }, gm.name, gm.pid === pid && " (you)"),
@@ -60,7 +60,7 @@ const challengeRow = ({ c, mine, byId, winner }, managers) => {
 	const href = "#/challenge/" + c.id;
 	return h("li", { class: "match", vars:teamVars(c.colors) },
 		h("div", { class: "match-title" }, picture(c,"card",true), badge(c),
-			h("a", { href }, c.title), h("small", null, c.year, played.length > 1 && h("span", null, played.length+" GMs"))),
+			h("a", { href }, c.title), h("small", null, seasonName(c.firstSeason), played.length > 1 && h("span", null, played.length+" GMs"))),
 		!mine ? h("div", { class: "pending" },
 			names(played), " finished", started(c) ? progressActions(c) : play(c))
 			: h("table", { "aria-label": c.title }, h("tbody", null, played.map(({ pid }) => {
@@ -76,12 +76,11 @@ const challengeRow = ({ c, mine, byId, winner }, managers) => {
 
 export const standingsView = () => {
 	const { managers, games } = collect();
-	const tied = managers.some((gm,i)=>i && gm.rank && managers[i-1].wins === gm.wins);
-	return { title:"Standings", body:h("div",{class:"league standings"},
-		h("h1",{tabindex:-1},"Standings"),
+	return { title:"Overall standings", body:h("div",{class:"league standings"},
+		h("h1",{tabindex:-1},"Overall standings"),
 		games.length ? [
-			h("section",{class:"order"},h("h2",null,"Head-to-head wins decide the order"),totals(managers,store.me.pid),
-				tied && h("p",{class:"hint"},"Ties go to the higher margin over the computer’s average, then the higher average score.")),
+			h("p",{class:"hint"},"GMs are ranked by head-to-head wins, then margin over the computer’s average, then average score."),
+			totals(managers,store.me.pid),
 			h("section",{class:"match-board"},h("h2",null,"Matchups"),
 				h("ul",{class:"matches"},games.map(g=>challengeRow(g,managers))))
 		] : example(true)) };

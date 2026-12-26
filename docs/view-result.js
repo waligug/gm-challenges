@@ -1,9 +1,11 @@
+import { finishLabel } from "./playoffs.js";
+import { playoffValue } from "./lib/score.js";
 import { lineScore } from "./linescore.js";
 import { badge } from "./art.js";
 import { scored } from "./store.js";
 import { lineChart } from "./charts.js";
 import { resultCard } from "./card.js";
-import { fixed, h, money, plural, record, teamVars } from "./dom.js";
+import { seasonName, fixed, h, money, plural, record, teamVars } from "./dom.js";
 import { averageLabel, find, parFor, saveBlob, slug, store, toast } from "./site.js";
 import { message } from "./app.js";
 import { scoreSheet, verdictText } from "./sheet.js";
@@ -14,7 +16,7 @@ import { trophy, fired } from "./scenes.js";
 const outcome = (r) => {
 	const n = titles(r);
 	if (r.fired) return "Fired after " + plural(r.run.seasons.length, "season");
-	return n ? (n === 1 ? "Champions" : n + "-time champions") : "Finished " + plural(r.run.seasons.length, "season");
+	return n ? (n === 1 ? "Champions" : n + "-time champions") : finishLabel(r.run.seasons.reduce((a,b) => playoffValue(a) > playoffValue(b) ? a : b));
 };
 export const scoreBlock = (r, average, c) => h("div", { class: "scoreblock" },
 	h("strong", { class: "bigscore" }, fixed(r.total), h("small", null, " / 100")),
@@ -24,12 +26,13 @@ export const breakdown = (r, challenge) => {
 	const rows = r.run.seasons;
 	const bars = scoreSheet(challenge, r, null, parFor(challenge, r.run.complete || r.fired ? challenge.seasons : rows.length));
 	const table = lineScore(challenge,[r]);
-	const years = rows.map((x) => String(x.season));
+	const years = rows.map((x) => seasonName(x.season));
 	const charts = h("section", { class: "charts" },
+		lineChart({ title: "Wins", labels: years, format: String, series: [{ name: challenge.abbrev, main: true, values: rows.map(s => s.won) }] }),
 		lineChart({ title: "Revenue", labels: years, format: (v) => `$${Math.round(v / 1000)}M`, series: [{ name: "League average", values: rows.map((x) => x.leagueAvgRevenue) }, { name: challenge.abbrev, main: true, values: rows.map((x) => x.revenue) }] }));
 	const trades = r.trades.length > 0 && h("section", {class:"trade-log"}, h("h2", null, "Biggest trades"),
 		h("ul", { class: "trades" }, r.trades.map((t) => h("li", null,
-			h("p", { class: "trade-head" }, `${t.season}, with ${t.with}`),
+			h("p", { class: "trade-head" }, `${seasonName(t.season)}, with ${t.with}`),
 			h("dl", null, h("dt", null, "Got"), h("dd", null, t.got.join(", ") || "Nothing"), h("dt", null, "Gave"), h("dd", null, t.gave.join(", ") || "Nothing"))))));
 	return [table, bars, charts, trades];
 };
@@ -42,7 +45,7 @@ const summary = (c, r) => h("div", {class:"summary"},
 
 const reportHeader = (c, r, average, practice, sharing, image, multi) =>
 	h("header",{class:"report-cover"},
-		h("div",{class:"report-team"},badge(c),h("div",null,h("a",{href:"#/challenge/"+c.id},c.title),h("small",null,c.year+" "+c.team))),
+		h("div",{class:"report-team"},badge(c),h("div",null,h("a",{href:"#/challenge/"+c.id},c.title),h("small",null,seasonName(c.firstSeason)+" "+c.team))),
 		h("div",{class:"identity"},h("h1",{tabindex:-1},practice ? "Practice run" : r.name),
 			h("span",{class:"status-line"},award(r),outcome(r),r.late && " (late)")),
 		scoreBlock(r,average,c),newsFrame(c),

@@ -50,3 +50,6 @@ export const teamVars = (colors) => {
 	for (let t = 0.04, c = accent; contrast(accent, BG) < 6 && t < 1; t += 0.04) accent = lighten(c, t);
 	return { team, team2, "on-team": on, accent };
 };
+
+
+export const seasonName = end => (end - 1) + "-" + String(end).slice(-2);

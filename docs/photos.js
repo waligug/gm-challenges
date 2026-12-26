@@ -1,5 +1,5 @@
 import { badge } from "./art.js";
-import { h, plural, teamVars } from "./dom.js";
+import { seasonName, h, plural, teamVars } from "./dom.js";
 import { scene } from "./scenes.js";
 import { site } from "./site.js";
 
@@ -41,13 +41,12 @@ export const picture = (c, size, lazy = false) => {
 	return h("span",{class:"news-photo portrait",vars:{cx:-x+"%",cy:-y+"%",zoom:10000/w+"%"}},image);
 };
 
-export const credit = (c) => {
+export const byline = (c) => {
 	const p = photo(c);
-	return p && h("small", { class: "credit" }, external(p.source, p.credit), " · ", external(p.licenseUrl, p.license));
+	return p && h("small", {class:"credit"},h("a",{href:"#/credits/"+c.id},p.credit+" · "+p.license));
 };
-
-export const creditsView = () => {
-	const available = site.scenarios.filter(photo);
+export const creditsView = (id) => {
+	const available = site.scenarios.filter(photo).sort((a,b)=>Number(b.id===id)-Number(a.id===id));
 	return { title: "Photo credits", body: h("div", { class: "credits" },
 		h("h1", { tabindex: -1 }, "Photo credits"),
 		available.length ? h("ul", null, available.map((c) => {
@@ -59,15 +58,12 @@ export const creditsView = () => {
 };
 
 
-export const newsFrame = (c,creditLine=false) => {
-	const p = photo(c);
-	return h("div",{class:"news-frame"}, picture(c,"hero"),creditLine && p && h("span",{class:"corner-credit"},external(p.source,"Credit")));
-};
+export const newsFrame = c => h("div",{class:"news-frame"}, picture(c,"hero"), byline(c));
 
 export const banner = c => {
 	const title = h("h1", { tabindex:-1 }, c.title);
 	return h("div", { class:"team-banner", vars: teamVars(c.colors) },
 		badge(c), h("div", { class:"team-title" }, title,
-			h("div", { class:"teamline" }, c.year + " " + c.team + " · " + plural(c.seasons,"season"))),
-		h("div", {class:"team-photo"}, picture(c,"hero")));
+			h("div", { class:"teamline" }, seasonName(c.firstSeason) + " " + c.team + " · " + plural(c.seasons,"season"))),
+		h("div", {class:"team-photo"}, picture(c,"hero"),byline(c)));
 };

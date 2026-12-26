@@ -1,6 +1,6 @@
 import { search } from "./search.js";
-import { fixed, h, plural } from "./dom.js";
-import { averageHelp, customChallenges, difficultyTag, parFor, site, store } from "./site.js";
+import { seasonName, fixed, h, plural } from "./dom.js";
+import { customChallenges, difficultyTag, parFor, site, store } from "./site.js";
 import { play, progressActions } from "./play.js";
 import { feature } from "./view-challenge.js";
 import { picture } from "./photos.js";
@@ -16,7 +16,7 @@ const card = ({ c, mine, friends, started, practice }) => {
 		h("a", { class: "headline", href }, h("span", { class: "thumbnail" }, picture(c, "card", true)), badge(c),
 			h("span", null, h("strong", null, c.title),
 				h("small", null, [
-					c.custom && c.title.includes(c.team) ? c.year : c.year + " " + c.team,
+					c.custom && c.title.includes(c.team) ? seasonName(c.firstSeason) : seasonName(c.firstSeason) + " " + c.team,
 					c.seasons !== 5 && !c.title.includes(plural(c.seasons, "season")) && plural(c.seasons, "season"),
 				].filter(Boolean).join(" · "), h("span", { class: "phone-rank" }, difficultyTag(c))),
 				(friends || (!mine && started) || practice) && h("small", { class: "state" }, [
@@ -39,12 +39,11 @@ const rails = () => {
 	const stock = site.scenarios.map((c) => ({ c, stat: parFor(c) })).filter((e) => e.stat !== null).sort((a, b) => b.stat - a.stat);
 	const slots = Math.min(5, Math.ceil(stock.length / 2));
 	const list = (title, items) => items.length > 0 && h("section", null, h("h2", null, title),
-		h("div", { class:"avg-label" }, "Computer's average", h("small",null,averageHelp)),
-		h("ul", { class: "leaders" }, items.slice(0, 5).map(({ c, stat }) =>
+		h("ul", { class: "leaders" }, items.slice(0, 5).map(({ c }) =>
 			h("li", null, h("a", { href: "#/challenge/" + c.id }, c.title),
-				h("div", null, c.abbrev + " · " + c.year, h("b", null, fixed(stat)))))));
+				h("div", null, c.abbrev + " · " + seasonName(c.firstSeason))))));
 	return stock.length > 0 && h("aside", { class:"ranks" },
-		list("Easiest starts", stock.slice(0, slots)), list("Hardest starts", stock.slice(slots).reverse()));
+		list("Easy starts", stock.slice(0, slots)), list("Hard starts", stock.slice(slots).reverse()));
 };
 
 export const homeView = ({signal}) => {

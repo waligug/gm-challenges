@@ -13,7 +13,7 @@ main { padding: 14px; flex: 1; }
 main:focus, h1:focus { outline: none; box-shadow: none; }
 footer { background: black; color: white; padding: 9px; text-align: center; font-size: 12px; }
 a, .textbtn, summary { color: #00359e; text-decoration: underline; cursor: pointer; font-weight: bold; }
-a:hover, .textbtn:hover, summary:hover { color: var(--red) }
+a:hover, .textbtn:hover, summary:hover { color: #a70815 }
 button, input, textarea, select { font: inherit; color: inherit; max-width: 100%; border-radius: 0; }
 button { cursor: pointer; padding: 0; border: none; background: transparent; }
 button:disabled { opacity: .65; cursor: wait; }
@@ -56,8 +56,8 @@ small, .hint, .muted { font: 12px/1.4 Verdana, sans-serif; }
 .mast { display: flex; align-items: center; justify-content: space-between; padding: 9px 22px; background: url(court.svg) right center / auto 100% no-repeat, linear-gradient(110deg,#001d60,#065ac5 55%,#001749); }
 .brand { display: flex; align-items: center; text-decoration: none; position: relative; }
 .brand img { width: 70px; filter: drop-shadow(2px 3px 0 #00174a); z-index: 1; }
-.brand span { font: italic 1000 39px/1 "Arial Black", Arial, sans-serif; color: white; text-transform: uppercase; letter-spacing: -2.4px; text-shadow: 3px 3px #001443; padding: 0 9px 4px 6px; position: relative; }
-.brand span::after { content: ""; background: #ff3030; position: absolute; height: 6px; inset: 100% 0 auto -12px; transform: skew(-40deg) rotate(-1deg); box-shadow: 0 2px white; }
+.brand span { font: italic 1000 39px/1.4 "Arial Black", Arial, sans-serif; color: white; text-transform: uppercase; letter-spacing: -2.4px; text-shadow: 3px 3px #001443; padding: 0 9px 4px 6px; position: relative; }
+.brand span::after { content: ""; background: #ff3030; position: absolute; height: 6px; inset: calc(100% - .2em) 0 auto -12px; transform: skew(-40deg) rotate(-1deg); box-shadow: 0 2px white; }
 .upload { color: white; border: 1px solid white; background: linear-gradient(#dc1e26,#a2040c); font-size: 16px; padding: 10px 14px;  }
 .upload svg { margin-right: 9px }
 .upload span { white-space: pre }
@@ -211,7 +211,6 @@ aside th { text-align: right }
 td.best { background: #ffeca7; color: #452900; font-weight: bold; }
 .year > * { border-top: 2px solid #809ec0; }
 .finish { font-size: 12px; }
-.standings th { font-size: 13px; }
 .flow, .charts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px; }
 .charts, .trades { grid-column: 1/-1; }
 
@@ -282,7 +281,7 @@ dialog input { width: 100% }
 	.challenge aside, .inner aside { margin-top: 16px; }
 	.mast { padding: 8px; background: repeating-linear-gradient(0deg, #00114030 0 1px, transparent 1px 4px), linear-gradient(110deg,#001d60,#065ac5 66%,#001749); }
 	.brand img { width: clamp(32px, 10vw, 55px); }
-	.brand span { font-size: clamp(15px, 5vw, 30px); letter-spacing: -1px; padding: 0 2px 4px; }
+	.brand span { font-size: clamp(15px, 5vw, 30px); letter-spacing: -1px; padding: 0 3px 4px; }
 	.brand span::after { height: 4px; }
 	.upload { padding: 7px 9px; font-size: 14px; }
 	.upload svg { margin-right: 5px; }
@@ -315,7 +314,6 @@ dialog input { width: 100% }
 	.box { min-width: calc(100px + var(--players) * 89px); }
 	.box th:first-child { width: 100px; }
 	.box.trio td { font-size: 12px; padding: 5px 2px; }
-	.box.trio .total td { font-size: 16px; }
 	.box.trio thead th { font-size: 12px; }
 	.box.trio .total small { display: block; }
 	.box thead a { justify-content: center; }
@@ -352,7 +350,7 @@ dialog input { width: 100% }
 	.charts { min-width: 0; }
 	.row button { min-width: 44px; }
 	.box th, .box td { min-width: 0; }
-	.box tbody th { font-size: 13px; }
+	.box tbody th { font-size: inherit; }
 	.box thead th { padding: 2px; }
 	.seasons { font: 12px Arial,sans-serif; }
 	.seasons td, .seasons th { padding: 6px 3px; }
@@ -420,7 +418,7 @@ dialog .actions { margin-bottom: 2px; }
 .scoreboard strong { font: bold 38px Arial,sans-serif; }
 .verdict h3 { margin: 0; padding: 8px 4px 1px; color: var(--red); font-size: 23px; }
 .verdict p:not(:empty) { margin: 0; padding: 2px 5px 9px; font: 15px Arial,sans-serif; }
-.box .gap { font: bold 13px Arial,sans-serif; color: var(--navy); background: #deedff; }
+.box .gap { font-weight: bold; color: var(--navy); background: #deedff; }
 .box .me { background: #005697; }
 .box.duel th:last-child { width: 15%; }
 .box .total .gap { font-size: 16px; }
@@ -458,7 +456,6 @@ dialog .actions { margin-bottom: 2px; }
 	.duel th:first-child { width: 26%; }
 	.box.duel th:last-child { width: 18%; }
 	.duel td, .duel th, .duel .gap, .duel .total .gap { padding: 5px 2px; font-size: 12px; }
-	.duel .total td:not(.gap) { font-size: 17px; }
 	.duel small { font-size: 12px; margin: 0 2px; }
 	.duel .total small { display: block; }
 	.totals th, .totals td { font-size: 12px; padding: 8px 2px; }
@@ -468,7 +465,7 @@ dialog .actions { margin-bottom: 2px; }
 	.share label { min-height: 44px; }
 	.match-title { padding-block: 2px; }
 	.match-title a { font-size: 16px; }
-	.match td:nth-child(2) { font-size: 13px; }
+	.match table { font-size: 13px; }
 	.standings + aside .leaders li { padding-top: 6px; }
 	.summary h1 { margin-bottom: 0; }
 }

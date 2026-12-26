@@ -1,10 +1,10 @@
 import { CAPS, DIFFICULTIES, RESTRICTIONS, lastSeason, specialRules } from "./challenge.js";
 import { DEFAULT_RULES } from "./lib/league.js";
 import { scored } from "./store.js";
-import { fixed, h, ordinal, plural, teamVars } from "./dom.js";
+import { seasonName, fixed, h, ordinal, plural, teamVars } from "./dom.js";
 import { averageHelp, averageLabel, difficultyTag, challengeHash, parFor, site, started, store, teamCount } from "./site.js";
 import { steps, invite, play, progressActions } from "./play.js";
-import { credit, newsFrame, picture } from "./photos.js";
+import { byline, newsFrame, picture } from "./photos.js";
 import { roster } from "./roster.js";
 import { badge } from "./art.js";
 import { leaderboard } from "./board.js";
@@ -21,7 +21,7 @@ export const feature = (c, home) => {
 	const others = !done && store.leaderboard(c).rows;
 	const names = others && new Intl.ListFormat("en").format(others.map(p => p.name));
 	const extras = c.custom ? specialRules(c.rules).filter(label=>!c.title.toLowerCase().includes(label)) : [];
-	const team = c.year + " " + c.team;
+	const team = seasonName(c.firstSeason) + " " + c.team;
 	const actions = h("div", {class:"actions"},
 		done && h("a",{class:"btn primary",href:"#/result/"+c.id+"/"+store.me.pid+"/report"},"Your result"),
 		done ? play(c,"Play for practice","textbtn") : active ? progressActions(c) : play(c),
@@ -36,8 +36,8 @@ export const feature = (c, home) => {
 		(c.story || ((!active || names) && !done && c.tagline)) && h("p",{class:"story-text"},c.story || c.tagline),
 		active && nextStep(c),actions);
 	return h("div",{class:"feature",vars:teamVars(c.colors)},
-		home ? [h("div",{class:"hero"},picture(c,"hero")),copy] :
-			[h("div",{class:"cover"},h("div",{class:"crest"},badge(c)),copy,newsFrame(c,true)), credit(c)],
+		home ? [h("div",{class:"hero"},picture(c,"hero"),byline(c)),copy] :
+			h("div",{class:"cover"},h("div",{class:"crest"},badge(c)),copy,newsFrame(c)),
 		!done && !active && steps(c,home));
 };
 
@@ -49,9 +49,9 @@ const practiceList = (c) => {
 
 const related = (c) => {
 	const others = site.scenarios.filter((x) => x.id !== c.id).sort((a, b) =>
-		Number(b.abbrev === c.abbrev) - Number(a.abbrev === c.abbrev) || Math.abs(a.year - c.year) - Math.abs(b.year - c.year));
+		Number(b.abbrev === c.abbrev) - Number(a.abbrev === c.abbrev) || Math.abs(a.firstSeason - c.firstSeason) - Math.abs(b.firstSeason - c.firstSeason));
 	return h("section", { class: "related" }, h("h2", null, "More challenges"),
-		others.slice(0, 3).map((x) => h("a", { href: "#/challenge/" + x.id }, badge(x), h("span", null, x.title, h("small", null, x.year + " " + x.team)))));
+		others.slice(0, 3).map((x) => h("a", { href: "#/challenge/" + x.id }, badge(x), h("span", null, x.title, h("small", null, seasonName(x.firstSeason) + " " + x.team)))));
 };
 
 export const challengeView = async (c, { signal }) => {
@@ -71,7 +71,7 @@ export const challengeView = async (c, { signal }) => {
 				!done && c.note && h("p", { class: "notice" }, c.note),
 				done && leaderboard(c),
 				practiceList(c),
-				!done && h("section", { class: "lineup" }, h("h2", null, "Starting roster"), roster(c, signal, true))),
+				!done && h("section", { class: "lineup" }, h("h2", null, "Starting roster", !rules.challengeNoRatings && h("span",null,"Rating")), roster(c, signal, true))),
 			h("aside", null,
 				h("section", { class: "profile" }, h("h2", null, "Team profile"),
 					h("table", null, h("tbody", null,

@@ -49,7 +49,7 @@ export const difficulty = c => {
 };
 export const difficultyTag = c => {
 	const level = difficulty(c);
-	return level && h("span", {class:"level " + level.toLowerCase()}, level);
+	return level && h("span", {class:"level " + level.toLowerCase()}, level + " start");
 };
 export const averageHelp = "What the computer scores running this team";
 export const teamCount = (c) => site.bases[c.baseId]?.teams.length ?? 30;
@@ -135,10 +135,9 @@ export const runJob = async (message, onStatus, signal, next) => {
 };
 
 export const startCheck = (start) => {
-	if (!start) return null;
+	if (!start || start.ok) return null;
 	const counts = `${start.matched} of ${start.checked} players match.`;
-	return start.ok ? h("span", { class: "proof" }, "Same start confirmed")
-		: h("p", { class: "error" }, "Different start: ", counts);
+	return h("p", { class: "error" }, "Different start: ", counts);
 };
 export const started = (c) => store.read().started[c.id];
 export const markStarted = (c, played = 0) => {

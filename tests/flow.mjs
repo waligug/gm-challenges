@@ -43,12 +43,12 @@ await run({}, async ({ open, url }) => {
 	assert.equal(await solo.locator(".totals tbody td").nth(1).innerText(), "0-0");
 	assert.equal(await solo.locator(".best").count(), 0);
 	await solo.getByRole("button", {name:"Invite"}).waitFor();
-	await solo.getByRole("heading",{name:"Head-to-head wins decide the order"}).waitFor();
+	await solo.getByRole("heading",{name:"Overall standings"}).waitFor();
 	await solo.context().close();
 	const started = await open();
 	for (const path of ["#/you","#/standings"]) {
 		await go(started,path);
-		assert.equal(await started.locator(".sample").count(),1);
+		assert.equal(await started.locator(".sample").count(),0);
 		assert.equal(await started.locator(".example .play").count(),1);
 	}
 	await go(started,"#/");
@@ -56,7 +56,7 @@ await run({}, async ({ open, url }) => {
 	await started.locator(".feature .play").evaluate(a => a.addEventListener("click",e => e.preventDefault()));
 	await started.locator(".feature .play").click();
 	const action = started.locator(".feature .progress-actions");
-	await action.getByText("Open a new copy").waitFor();
+	await action.getByText("Start over").waitFor();
 	assert.equal(await started.locator(".feature .handoff").count(),0);
 	const chooser = started.waitForEvent("filechooser");
 	await action.getByRole("button",{name:"Upload finished league"}).click();
@@ -154,11 +154,12 @@ await run({}, async ({ open, url }) => {
 		return d;
 	}, bytes);
 	await page.locator("main").dispatchEvent("drop", { dataTransfer: dt });
+	await page.getByText("This can't be changed").waitFor();
+	assert.equal(await page.evaluate(()=>document.activeElement.id),"player-name");
 	await page.getByLabel("Leaderboard name").fill("Ann");
-	await page.getByText(/only one official score/).waitFor();
 	assert.equal(await page.locator("dialog .sheet, dialog .scoreblock, dialog .total").count(), 0);
-	assert.equal(await page.locator("dialog .teamline").innerText(),"2025 Dallas Mavericks, 5 seasons");
-	assert.equal(await page.locator("dialog .proof").innerText(), "Same start confirmed");
+	assert.equal(await page.locator("dialog .teamline").innerText(),"2025-26 Dallas Mavericks, 5 seasons");
+	assert.equal(await page.locator("dialog .proof").count(), 0);
 	await page.getByRole("button",{name:"Save official score"}).click();
 	await page.locator(".verdict").waitFor();
 	assert.match(await main(), /Ann wins by 48.1/);
@@ -185,6 +186,8 @@ await run({}, async ({ open, url }) => {
 	assert.ok((await main()).includes(bobScore));
 	await go(page, "#/challenge/fix-luka");
 	assert.equal(await page.locator(".ranked li").count(),2);
+	assert.equal(await page.getByRole("button",{name:"Share result"}).count(),1);
+	assert.equal(await page.getByRole("link",{name:"Report",exact:true}).count(),0);
 	assert.equal(await page.getByText("Compare",{exact:true}).count(),1);
 	assert.equal(await page.locator(".box").count(),0);
 	assert.equal(await page.locator(".share input").count(),0);
@@ -229,8 +232,8 @@ await run({}, async ({ open, url }) => {
 	await page.getByRole("link",{name:"Full leaderboard"}).waitFor();
 	assert.equal(await page.locator(".box .best").count(), 0);
 	assert.equal(await page.locator(".gap").first().innerText(), "0.0");
-	assert.equal(await page.locator(".years").isVisible(), false);
-	await page.locator(".paired-log summary").click();
+	assert.equal(await page.locator(".years").isVisible(), true);
+	assert.equal(await page.locator(".years .best-season, .years .star").count(),0);
 	assert.equal(await page.locator(".years .year:visible").count(),2);
 	// the leaderboard link merges, twice is harmless, order doesn't matter
 	const cat = await open();
@@ -270,7 +273,7 @@ await run({}, async ({ open, url }) => {
 	await cat.locator(".feature .progress-actions").waitFor();
 	assert.equal(await cat.locator(".fallback").count(),0);
 	await cat.evaluate(()=>{ window.savedOpen=window.open; window.open=()=>null; });
-	await cat.getByText("Open a new copy").click();
+	await cat.getByText("Start over").click();
 	await cat.evaluate(()=>{ window.open=window.savedOpen; });
 	const file = cat.waitForEvent("download");
 	await cat.getByRole("button", { name: "Download league file" }).click();
@@ -288,6 +291,9 @@ await run({}, async ({ open, url }) => {
 	assert.equal(ga.gmcDef.b, "fix-2011");
 	const fresh = await open();
 	const send = async (gameAttributes) => fresh.locator("#league-file").setInputFiles({name:"file.json", mimeType:"application/json", buffer:Buffer.from(JSON.stringify({gameAttributes, teams:[{tid:7,seasons:[{season:2010}]}]}))});
+	await send({season:2010});
+	await fresh.getByText("Start from a challenge's Play button, then upload that league.").waitFor();
+	await fresh.keyboard.press("Escape");
 	await send({...ga, gmcDef:{...ga.gmcDef, b:"constructor"}});
 	await fresh.locator("dialog .error").waitFor();
 	await fresh.keyboard.press("Escape");

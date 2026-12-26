@@ -94,7 +94,7 @@ const route = async () => {
 		else if (page === "result") view = await resultView(rest[0], "official", rest[1], ctx.flash, rest[2] === "report");
 		else if (page === "practice") view = await resultView(rest[0], "practice", rest[1], ctx.flash);
 		else if (page === "compare") view = await compareView(...rest);
-		else if (page === "credits") view = creditsView();
+		else if (page === "credits") view = creditsView(rest[0]);
 		else if (page === "standings") view = standingsView();
 		else if (page === "make") view = await makeView({...ctx, teamCode:rest[0]});
 		else if (page === "scoring") {

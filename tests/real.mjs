@@ -38,22 +38,22 @@ await run({ real: true }, async ({ open, url }) => {
 	assert.deepEqual(logos, [null,true,true]);
 	const security = await page.evaluate(async () => {
 		const { site } = await import("./site.js");
-		const { credit, photo } = await import("./photos.js");
+		const { byline, creditsView, photo } = await import("./photos.js");
 		const c = site.scenarios[0], saved = site.photos;
 		try {
 			const p = { file: "photos/../file.jpg", license: "CC", credit: "<img onerror=alert(1)>", source: "javascript:alert(1)", licenseUrl: "https://example.org/", x: 999, y: -5 };
 			site.photos = { [c.id]: p };
 			const invalid = photo(c);
 			p.file = "photos/example.jpg";
-			const line = credit(c);
-			return [invalid, photo({...c,custom:true}), line.querySelectorAll("img,a").length, line.querySelector("a").href, line.textContent, photo(c).x, photo(c).y];
+			const line = byline(c), sources = creditsView(c.id).body.querySelector(".sources");
+			return [invalid, photo({...c,custom:true}), line.querySelectorAll("img").length, sources.querySelectorAll("a").length, sources.querySelector("a").href, line.textContent, photo(c).x, photo(c).y];
 		} finally { site.photos = saved; }
 	});
-	assert.deepEqual(security, [null, null, 1, "https://example.org/", "<img onerror=alert(1)> · CC", 100, 0]);
+	assert.deepEqual(security, [null, null, 0, 1, "https://example.org/", "<img onerror=alert(1)> · CC", 100, 0]);
 	assert.equal(await page.locator(".card, .feature").count(), list.length);
 	await page.screenshot({ path: `${import.meta.dirname}/shots/real-home-phone.png` });
 	assert.equal(await page.locator(".card:visible").count(), 12);
-	assert.match(await page.locator(".handoff:visible").innerText(), /bottom without changing any settings/);
+	assert.match(await page.locator(".handoff:visible").innerText(), /Scroll to the bottom and press Create league/);
 	for (const [term, text] of [["mavs","Life after Luka"],["doncic","Luka's Lakers"],["greek freak","Giannis"],["luka trade","Life after Luka"]]) {
 		await page.getByLabel("Search challenges").fill(term);
 		assert.ok((await page.locator(".headline").first().innerText()).includes(text),term);
@@ -67,6 +67,8 @@ await run({ real: true }, async ({ open, url }) => {
 	for (const c of list) {
 		await go(page, `#/challenge/${c.id}`);
 		assert.equal(await page.locator("h1").innerText(), c.title);
+		assert.equal(await page.locator(".teamline span").first().innerText(),(c.firstSeason-1)+"-"+String(c.firstSeason).slice(-2)+" "+c.team);
+		assert.equal(await page.getByText("What the computer scores running this team").count(),1);
 		const play = page.locator(".play");
 		assert.equal(await play.getAttribute("target"), "_blank");
 		assert.equal(await play.getAttribute("href"), "https://play.basketball-gm.com/new_league#url=" + encodeURIComponent(url + c.file));
@@ -74,7 +76,7 @@ await run({ real: true }, async ({ open, url }) => {
 		if(c.note) assert.ok(text.includes(c.note),c.id);
 		assert.equal(await page.locator(".story .steps li").count(),4);
 		assert.ok((await page.locator(".steps").innerText()).includes(String(c.firstSeason+c.seasons-1)));
-		if (!["shaq-orl","lebron-phi"].includes(c.id)) assert.ok(await page.locator(".corner-credit a").isVisible());
+		if (!["shaq-orl","lebron-phi"].includes(c.id)) assert.ok(await page.locator(".story .credit a").first().isVisible());
 		assert.equal(await page.locator(".profile .uniform").count(),0);
 		assert.equal(await page.locator(".lineup-cards ol li").count(),3);
 		if (["fox-sac","giannis-mia","kawhi-lac"].includes(c.id)) assert.equal(await page.locator(".story .portrait-img").count(),1);
@@ -104,9 +106,10 @@ await run({ real: true }, async ({ open, url }) => {
 		const file = join(import.meta.dirname, "../../livetest/live-" + id + ".json.gz");
 		if (!existsSync(file)) continue;
 		await page.locator("#league-file").setInputFiles(file);
-		await page.locator("dialog .proof").waitFor();
+		await page.getByLabel("Leaderboard name").waitFor();
 		await page.getByRole("button", {name:"Save official score"}).waitFor();
-		console.log(id, await page.locator("dialog .proof").textContent());
+		assert.equal(await page.locator("dialog .proof, dialog .error").count(),0);
+		console.log(id, "eligible for official score");
 		await page.keyboard.press("Escape");
 	}
 	await go(page, "#/make");
@@ -125,7 +128,7 @@ await run({ real: true }, async ({ open, url }) => {
 	assert.equal(await page.locator("#title").inputValue(),"Hawks under a hard cap");
 	await page.getByRole("button", { name: "Create challenge" }).click();
 	await page.locator(".challenge").waitFor();
-	assert.match(await page.locator(".feature .teamline").innerText(), /2027 Atlanta Hawks[\s\S]*5 seasons/);
+	assert.match(await page.locator(".feature .teamline").innerText(), /2026-27 Atlanta Hawks[\s\S]*5 seasons/);
 	await page.locator(".challenge .roster li").first().waitFor();
 	assert.equal(await page.locator("h1").innerText(),"Hawks under a hard cap");
 	assert.equal(await page.locator(".roster li").count(),5);
@@ -134,7 +137,7 @@ await run({ real: true }, async ({ open, url }) => {
 	await page.locator(".feature .progress-actions .btn").waitFor();
 	assert.equal(await page.locator(".handoff").count(),0);
 	await page.evaluate(()=>{window.open=()=>null;});
-	await page.getByText("Open a new copy").click();
+	await page.getByText("Start over").click();
 	const file = page.waitForEvent("download");
 	await page.getByRole("button", { name: "Download league file" }).click();
 	const d = JSON.parse(gunzipSync(readFileSync(await (await file).path())));

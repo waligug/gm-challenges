@@ -6,14 +6,18 @@ export const cup = () => s("svg", { class: "cup", viewBox: "0 0 24 28", width: 1
 	s("path", { d: "M5 2H19Q19 14 13 16V21L18 23V26H6V23L11 21V16Q5 14 5 2Z", fill: "#ffc644", stroke: "#734400", "stroke-width": 1.5 }),
 	s("path", { d: "M8 4Q8 11 11 13", fill: "none", stroke: "white", "stroke-width": 2 }));
 
-export const finish = (season, compact = false) => {
+export const finishLabel = season => {
 	const label = playoffLabel(season);
-	const short = {"Missed playoffs":"Missed","Champions":"Title","Lost in Finals":"Finals","Conference finals":"Conf. finals"};
+	return label === "Conference finals" ? "Lost in conference finals" : label;
+};
+
+export const finish = season => {
+	const label = finishLabel(season);
 	const won = season.playoffRoundsWon;
 	return h("span", { class: "finish-line" },
 		h("span", { class: "rounds", "aria-hidden": true },
 			Array.from({ length: season.numPlayoffRounds }, (_, i) => h("i", { class: i < won ? "won" : i === won ? "lost" : "" }))),
-		h("span", {title:label}, label === "Champions" && cup(), compact ? short[label] ?? label.replace("Lost in round ","Rd. ") : label));
+		h("span", {title:label}, label === "Champions" && cup(), label));
 };
 
 export const finishes = rows => {

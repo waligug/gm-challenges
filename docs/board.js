@@ -1,5 +1,5 @@
 import { compareResults, playoffLabel } from "./lib/score.js";
-import { h, fixed, record, money, plural, teamVars } from "./dom.js";
+import { seasonName, h, fixed, record, money, plural, teamVars } from "./dom.js";
 import { boardLink, copyButton, resultLink, store } from "./site.js";
 import { lineScore } from "./linescore.js";
 import { newsFrame } from "./photos.js";
@@ -47,9 +47,9 @@ const verdict = (c, [a, b], share) => {
 		}
 		return leader.name + " · " + facts(leader,c)[key] + " vs " + other.name + " · " + facts(other,c)[key];
 	};
-	const line = (p) => h("a", { class: order && p === winner ? "winner" : null, href: scoreLink(c, p) }, h("span", null, p.name), h("strong", null, fixed(p.total)));
+	const line = (p) => h("a", { class: order && p === winner ? "winner" : null, href: scoreLink(c, p) }, h("span", null, p.name), h("strong", {class:fixed(p.total).length>4 ? "wide" : null}, fixed(p.total)));
 	return h("div", { class: "verdict" },
-		h("div",{class:"match-banner"},newsFrame(c), h("div",null, h("h1",{tabindex:-1},h("a",{href:"#/challenge/"+c.id}, c.title)), h("small",null,c.year+" "+c.team))),
+		h("div",{class:"match-banner"},newsFrame(c), h("div",null, h("h1",{tabindex:-1},h("a",{href:"#/challenge/"+c.id}, c.title)), h("small",null,seasonName(c.firstSeason)+" "+c.team))),
 		h("div", { class: "scoreboard" }, line(a), line(b)),
 		h("div", { class: "decision" }, h("div", null, h("h3", null, headline),
 		h("p", null, max ? "Biggest gap: " + gaps.filter((g) => g.gap === max).map((g) => g.label).join(" & ") + ", " + fixed(max) : "All categories tied", max > 0 && h("span", {class:"gap-reason"}, reason()))), share));
@@ -95,17 +95,17 @@ export const boxScore = (c, rows) => {
 		two && store.leaderboard(c).rows.length >= 3 && h("a",{class:"back",href:"#/challenge/"+c.id},"Full leaderboard"));
 };
 
-export const ranked = (c,rows,share) => {
+export const ranked = (c,rows,share,challenge=false) => {
 	const mine = rows.find(r=>r.isMe);
 	return h("section",{class:"ranked"},
 		h("div",{class:"bar"},h("h2",null,"Leaderboard"),share),
 		h("ol",null,rows.map(r=>h("li",{class:r.isMe?"me":null},
 			h("span",null,"#" + r.rank),h("a",{href:scoreLink(c,r)},r.name,r.isMe && " (you)",r.fired && " · Fired",r.late && " · Late"),
-			h("b",null,fixed(r.total)),h("a",{href:r.isMe ? scoreLink(c,r) : pair(c,mine,r)},r.isMe ? "Report" : "Compare")))),
-		rows.length>=3 && !share && h("a",{class:"all-stats",href:"#/result/"+c.id+"/"+mine.pid},"All stats"));
+			h("b",null,fixed(r.total)),!r.isMe && h("a",{href:pair(c,mine,r)},"Compare")))),
+		rows.length>=3 && challenge && h("a",{class:"all-stats",href:"#/result/"+c.id+"/"+mine.pid},"All stats"));
 };
 export const leaderboard = c => {
 	const {unlocked,rows} = store.leaderboard(c);
 	const mine = rows.find(r=>r.isMe);
-	return unlocked && [ranked(c,rows),shareResult(c,mine,true)];
+	return unlocked && ranked(c,rows,shareResult(c,mine,true),true);
 };

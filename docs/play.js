@@ -7,8 +7,8 @@ const gamePreview = () => h("span",{class:"preview-screen","aria-hidden":true},
 	h("span",null,"Basketball GM"),h("b",null,"Done!"),
 	h("strong",null,"Create league",h("img",{src:"pointer.svg",width:13,height:16,alt:""})));
 export const steps = (c,home) => h("ol",{class:"steps"},
-	h("li",{class:"handoff"},h("div",null,"Play and press Create league",
-		h("small",null,"Wait for Done!", h("span",{class:"phone-help"}, " and scroll to the bottom without changing any settings"))),gamePreview()),
+	h("li",{class:"handoff"},h("div",null,h("span",{class:"desktop-help"},"Play and press Create league"),
+		h("strong",{class:"phone-help"},"Scroll to the bottom and press Create league"),h("small",null,"Wait for Done!")),gamePreview()),
 	h("li",null,"Play " + c.seasons + (c.seasons === 1 ? " season" : " seasons")),
 	h("li",null,h("div",null,"Tools > Export League",h("small",null,home?"After the last playoffs or if fired":"After the " + lastSeason(c) + " playoffs or if fired"))),
 	h("li",null,h("button",{type:"button",class:"textbtn",onclick:()=>document.getElementById("league-file").click()},"Upload here")));
@@ -61,7 +61,7 @@ export const play = (c, label = "Play", cls = "btn primary play") => {
 
 export const progressActions = (c) => h("div", { class: "progress-actions" },
 	h("button", { type: "button", class: "btn primary", onclick: () => document.getElementById("league-file").click() }, "Upload finished league"),
-	play(c, "Open a new copy", "textbtn"));
+	play(c, "Start over", "textbtn"));
 
 export const manualSetup = (c, error) => {
 	const controller = new AbortController();

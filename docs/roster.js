@@ -4,10 +4,10 @@ import { ROOT, runJob } from "./site.js";
 const leaders = players => {
 	const ranked = [...players].sort((a,b)=>b.ovr-a.ovr);
 	return h("div",{class:"roster lineup-cards"},
-		h("ol",null,ranked.slice(0,3).map((p,i)=>h("li",null,
-			h("span",{class:"player-no"},"#" + (i+1)),h("strong",null,p.name),h("small",null,"Age " + p.age),
-			h("b",null,p.ovr,h("small",null,"Rating"))))),
-		h("ul",null,ranked.slice(3).map((p,i)=>h("li",null,h("span",null,"#" + (i+4)),h("strong",null,p.name),h("small",null,"Age "+p.age),h("b",null,p.ovr)))));
+		h("ol",null,ranked.slice(0,3).map(p=>h("li",null,
+			h("strong",null,p.name),h("small",null,"Age " + p.age),
+			h("b",null,p.ovr)))),
+		h("ul",null,ranked.slice(3).map(p=>h("li",null,h("strong",null,p.name),h("small",null,"Age "+p.age),h("b",null,p.ovr)))));
 };
 
 export const roster = (c, signal, cards=false) => {

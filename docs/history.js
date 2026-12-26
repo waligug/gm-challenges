@@ -1,5 +1,5 @@
 import { winPct } from "./lib/score.js";
-import { h, fixed, record, plural } from "./dom.js";
+import { seasonName, h, fixed, record, plural } from "./dom.js";
 import { site, customChallenges, store } from "./site.js";
 import { lastSeason } from "./challenge.js";
 import { progressActions } from "./play.js";
@@ -25,7 +25,7 @@ export const gameList = games => h("section", {class:"games"}, h("h2",null,"Your
 		const game = "#/challenge/" + c.id;
 		return h("li",null,
 			h("a",{href:game,class:"game-title"}, c.custom ? badge(c) : h("span",{class:"game-photo"},picture(c,"card",true)),
-				h("span",null,c.title, h("small",null,c.year + " " + c.team))),
+				h("span",null,c.title, h("small",null,seasonName(c.firstSeason) + " " + c.team))),
 			h("div", {class:"game-state"},
 				mine ? h("a",{href:"#/result/"+c.id+"/"+mine.pid},fixed(mine.total), mine.fired && " · Fired") :
 				(started || pending || !practice) && h("a",{href:game}, started ? "In progress" : pending ? "Waiting for you" : "Ready to play"),
@@ -39,11 +39,11 @@ export const seasonLog = games => {
 		played.map(({c},i)=>h("option",{value:i}, c.title)));
 	const body = h("tbody");
 	const show = i => body.replaceChildren(...played[i].mine.run.seasons.map(s =>
-		h("tr",null,h("th",{scope:"row"},s.season),h("td",null,record(s)),h("td",null,finish(s)),h("td",null,s.ovrEnd == null ? "-" : Math.round(s.ovrEnd)))));
+		h("tr",null,h("th",{scope:"row"},seasonName(s.season)),h("td",null,record(s)),h("td",null,finish(s)),h("td",null,s.ovrEnd == null ? "-" : Math.round(s.ovrEnd)))));
 	show(0);
 	return h("section",{class:"season-history"},h("h2",null,"Your seasons"),
 		played.length > 1 ? select : h("a",{href:scoreLink(played[0].c,played[0].mine)},played[0].c.title),
-		h("table",null,h("thead",null,h("tr",null,["Year","Record","Playoffs","Rating"].map(n=>h("th",{scope:"col"},n)))),body));
+		h("table",null,h("thead",null,h("tr",null,["Season","Record","Playoffs","Rating"].map(n=>h("th",{scope:"col"},n)))),body));
 };
 
 export const profileSummary = games => {
@@ -82,8 +82,8 @@ export const highlights = games => {
 	const link = (item,label) => h("a",{href:item.href}, label, h("small",null,item.c.title));
 	return [
 		champs.length > 0 && h("section",{class:"trophy-case"},h("h2",null,"Trophy case"),trophy(),
-			h("ul",{class:"leaders"}, champs.map(y=>h("li",null,cup(),link(y,y.season.season + " " + y.c.abbrev))))),
+			h("ul",{class:"leaders"}, champs.map(y=>h("li",null,cup(),link(y,seasonName(y.season.season) + " " + y.c.abbrev))))),
 		best && h("section",{class:"highlights"},h("h2",null,"Personal bests"),
-			h("h3",null,"Best season"),link(best,best.season.season + " " + best.c.abbrev + " · " + record(best.season)),
+			h("h3",null,"Best season"),link(best,seasonName(best.season.season) + " " + best.c.abbrev + " · " + record(best.season)),
 			win && [h("h3",null,"Biggest win"),link(win,plural(Number(fixed(win.margin)),"point") + " over " + win.opponent)])];
 };

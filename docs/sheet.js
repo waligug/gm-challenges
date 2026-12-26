@@ -1,5 +1,5 @@
 import { LABELS, MAX } from "./lib/score.js";
-import { fixed, h, plural, record } from "./dom.js";
+import { seasonName, fixed, h, plural, record } from "./dom.js";
 import { averageHelp, averageLabel, parFor } from "./site.js";
 import { finishes } from "./playoffs.js";
 
@@ -46,7 +46,7 @@ export const segments = (p) => {
 
 export const stacks = (c, players, average = parFor(c), compact = false) => h("div", { class: "stacks" },
 	average !== null && h("div", { class: compact ? "cap-number" : "cap-key", vars: { mark: average }, title: averageLabel(c) },
-		h("span", { class: compact ? "sr" : null }, averageLabel(c), " "), h("b", null, fixed(average)), !compact && h("small",null,averageHelp)),
+		h("span", { class: compact ? "sr" : null }, averageLabel(c), " "), h("b", null, fixed(average)), !compact && location.hash === "#/scoring" && h("small",null,averageHelp)),
 	players.map((p) => h("div", { class: "scale" },
 		players.length > 1 && h("b", null, p.name),
 		h("div", { class: "stack", "aria-hidden": "true" },
@@ -72,7 +72,7 @@ export const pointRows = (players, legend, challenge) => {
 };
 
 export const scoreSheet = (c, p, title, average = parFor(c)) =>
-	h("section", { class: "sheet" }, h("h2", null, title ?? "Points", !title && scoringLink()),
+	h("section", { class: "sheet" }, h("h2", null, title && !p.run ? "Example · " + seasonName(c.firstSeason) + " " + c.team : title ?? "Points", !title && scoringLink()),
 		stacks(c, [p], average),
 		h("table", { class: "ledger" },
 			h("thead", null, h("tr", null, ["Category", "Earned", "Max"].map((label) => h("th", { scope: "col" }, label)))),
