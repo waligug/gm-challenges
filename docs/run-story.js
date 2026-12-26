@@ -24,18 +24,23 @@ export const runStory = (c,r,avg) => {
 	const club = c.team.endsWith("Trail Blazers") ? "Trail Blazers" : c.team.split(" ").at(-1);
 	const subject = name ? name+"'s "+club : "The "+club;
 	const duration = count[n]+(n===1 ? " season" : " seasons");
+	const years = rows.filter(s=>playoffValue(s)===playoffValue(peak)).map(s=>String(s.season));
+	const when = years.length <= 3 ? new Intl.ListFormat("en").format(years) : "";
 	let headline;
-	if (r.fired) headline = club+" fire "+(name || "their GM")+(n ? " after "+duration : " before the end of the season");
+	if (!titles.length && r.fired) headline = club+" fire "+(name || "their GM")+(n ? " after "+duration : " before the end of the season");
 	else if (titles.length>1) headline = club+" win "+count[titles.length]+" titles";
 	else if (titles.length) headline = club+" win the "+titles[0].season+" title";
 	else if (peak.playoffRoundsWon<0) headline = club+" miss the playoffs"+(n===2 ? " in both seasons" : n>1 ? " in all "+duration : "");
-	else if (peak.playoffRoundsWon===peak.numPlayoffRounds-1) headline = club+" reach the "+peak.season+" Finals";
-	else if (peak.playoffRoundsWon===peak.numPlayoffRounds-2) headline = club+" reach the conference finals";
-	else headline = club+" lose in round "+(peak.playoffRoundsWon+1)+" in "+peak.season;
+	else if (peak.playoffRoundsWon===peak.numPlayoffRounds-1) headline = club+(when ? " lose the "+when+" Finals" : " lose "+count[years.length]+" Finals");
+	else {
+		const round = peak.playoffRoundsWon===peak.numPlayoffRounds-2 ? "the conference finals" : "round "+(peak.playoffRoundsWon+1);
+		headline = club+" lose in "+round+(when ? " in "+when : " "+count[years.length]+" times");
+	}
 	const summary = n ? subject+" went "+total+(r.fired ? "" : n>1 ? " over "+duration : " in "+seasonName(rows[0].season))+
 		(avg===null ? "" : " and finished "+margin(r.total,avg))+"." : "The team did not complete a season.";
 	let detail = "";
-	if (titles.length>1) detail = "They won in "+new Intl.ListFormat("en").format(titles.map(s=>String(s.season)))+".";
+	if (titles.length && r.fired) detail = "The team fired "+(name || "its GM")+" after "+duration+".";
+	else if (titles.length>1) detail = "They won in "+new Intl.ListFormat("en").format(titles.map(s=>String(s.season)))+".";
 	else if (n>1) {
 		const top = best(rows,winPct);
 		detail = "Their best record was "+record(top)+" in "+seasonName(top.season)+".";

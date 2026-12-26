@@ -87,14 +87,12 @@ main .season-history > :is(select,a) { display:block; padding:8px; width:100%; f
 .highlights h3 { font:bold 12px Verdana,sans-serif; padding:7px 9px; margin:0; background:#ddecff; }
 .highlights a, .trophy-case a { font-size:15px; }
 .highlights small,.trophy-case small,.games small { display:block; color:#142d51; font:13px/1.3 Arial,sans-serif; margin-top:3px; }
-.trophy-case > svg { width:100%; display:block; }
 .trophy-case li { display:flex; gap:10px; align-items:center; }
 .games ul { padding:0; list-style:none; }
 .games li { display:flex; align-items:center; gap:12px; padding:8px 12px; border-bottom:1px solid var(--rule); background:var(--pale); }
 .games li:nth-child(even) { background:white; }
 .games .game-title { display:flex; gap:12px; align-items:center; font:bold 18px Arial,sans-serif; }
 .game-photo,.games .uniform { width:100px; flex:none; }
-.game-photo .scene, .on-deck .scene { display:block; width:100%; height:auto; }
 .career td,.career th { padding:8px; }
 .on-deck .progress-actions { flex-wrap:wrap; padding:8px; }
 .on-deck .play { margin:0 9px 9px; }

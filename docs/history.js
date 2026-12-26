@@ -7,7 +7,7 @@ import { badge } from "./art.js";
 import { picture } from "./photos.js";
 import { pair, scoreLink } from "./board.js";
 import { finish, cup } from "./playoffs.js";
-import { trophy } from "./scenes.js";
+
 
 export const myGames = () => {
 	const state = store.read();
@@ -81,7 +81,7 @@ export const highlights = games => {
 	const champs = years.filter(({season:s}) => s.playoffRoundsWon >= s.numPlayoffRounds);
 	const link = (item,label) => h("a",{href:item.href}, label, h("small",null,item.c.title));
 	return [
-		champs.length > 0 && h("section",{class:"trophy-case"},h("h2",null,"Trophy case"),trophy(),
+		champs.length > 0 && h("section",{class:"trophy-case"},h("h2",null,"Trophy case"),
 			h("ul",{class:"leaders"}, champs.map(y=>h("li",null,cup(),link(y,seasonName(y.season.season) + " " + y.c.abbrev))))),
 		best && h("section",{class:"highlights"},h("h2",null,"Personal bests"),
 			h("h3",null,"Best season"),link(best,seasonName(best.season.season) + " " + best.c.abbrev + " · " + record(best.season)),

@@ -19,7 +19,7 @@ const collect = () => {
 		const par = parFor(c);
 		const byId = new Map();
 		for (const r of rows) {
-			if (!gms.has(r.pid)) gms.set(r.pid, { pid: r.pid, name: r.name, played: 0, wins: 0, losses: 0, titles: 0, scores: [], margins: [] });
+			if (!gms.has(r.pid)) gms.set(r.pid, { pid: r.pid, name: r.name, played: 0, shared: 0, wins: 0, losses: 0, titles: 0, scores: [], margins: [] });
 			const gm = gms.get(r.pid);
 			gm.played++;
 			byId.set(r.pid, r);
@@ -28,6 +28,7 @@ const collect = () => {
 				gm.updated = r.u;
 				gm.name = r.name;
 			}
+			if (rows.length > 1) gm.shared++;
 			gm.scores.push(r.total);
 			if (par !== null) gm.margins.push(r.total - par);
 			gm.titles += titles(r);
@@ -48,7 +49,7 @@ const totals = (managers, pid) => h("table", { class: "totals" },
 	h("tbody", null, managers.map((gm) => h("tr", null,
 		best(gm.rank === 1 && managers[1]?.rank === 2, gm.rank ?? "-"),
 		h("th", { scope: "row" }, gm.name, gm.pid === pid && " (you)"),
-		h("td", {class:"wl"}, gm.scores.length ? gm.wins + "-" + gm.losses : "-"), h("td", null, gm.played),
+		h("td", {class:"wl"}, gm.scores.length ? [gm.wins + "-" + gm.losses,h("small",null," in "+gm.shared+" shared")] : "-"), h("td", null, gm.played),
 		h("td", null, gm.average === null ? "-" : fixed(gm.average)), h("td", null, gm.margin === null ? "-" : signed(gm.margin)),
 		h("td", null, gm.scores.length ? gm.titles : "-")))));
 
@@ -59,7 +60,7 @@ const challengeRow = ({ c, mine, byId, winner }, managers) => {
 	const played = managers.filter((gm) => byId.has(gm.pid)).sort((a, b) => Number(!!byId.get(b.pid).isMe) - Number(!!byId.get(a.pid).isMe));
 	const href = "#/challenge/" + c.id;
 	return h("li", { class: "match", vars:teamVars(c.colors) },
-		h("div", { class: "match-title" }, picture(c,"card",true), badge(c),
+		h("div", { class: "match-title" }, picture(c,"result",true), badge(c),
 			h("a", { href }, c.title), h("small", null, seasonName(c.firstSeason), played.length > 1 && h("span", null, played.length+" GMs"))),
 		!mine ? h("div", { class: "pending" },
 			h("span",null,names(played)," finished",h("small",null,"Hidden until you finish ",c.title)), started(c) ? progressActions(c) : play(c))

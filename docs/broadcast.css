@@ -42,7 +42,6 @@ footer a { color:white; margin-left:10px; }
 .stories > a { display:block; padding:8px; border-top:1px solid #6e9ecd; }
 .stories > a > span { display:flex; align-items:center; gap:5px; margin-top:5px; }
 .stories .uniform { width:27px; }
-.stories svg.scene { height:auto; }
 .home aside { align-self:start; }
 .home .leaders li { padding:10px 0; }
 .error:not(:empty), .notice.bad { border-color:var(--red); }
@@ -63,7 +62,7 @@ footer a { color:white; margin-left:10px; }
 .league .totals th:nth-child(6) { width:18%; }
 .league .totals th:nth-child(2) { width:24%; }
 .league .match-title { min-height:52px; }
-.league .match-title .uniform { width:37px; }
+.league .match-title > .uniform { width:37px; }
 .league .match th { width:43%; }
 .league .match td:last-child { width:29%; }
 .league .match tr { height:37px; }
@@ -247,13 +246,13 @@ footer a { color:white; margin-left:10px; }
 .expected:not([hidden]) { display:flex; grid-column:1/-1; align-items:center; justify-content:space-between; gap:10px; font-size:13px; padding:10px; background:var(--pale); border-top:1px solid var(--rule); }
 .expected b { color:var(--navy); font-size:18px; }
 .league .head-note { margin:0; }
-.league .match-title .news-photo,.league .match-title .scene { width:76px; flex:none; }
+.league .match-title .news-photo,.league .match-title .club-emblem { width:76px; flex:none; }
 .league .match-title small { font:12px Arial,sans-serif; text-align:right; white-space:nowrap; }
 .league .match-title small span { display:block; margin-top:4px; font-weight:bold; }
 @media(min-width:741px) {
-	.league .match:only-child .match-title :is(.news-photo,.scene) { width:174px; }
+	.league .match:only-child .match-title :is(.news-photo,.club-emblem) { width:174px; }
 	.league .match:only-child .match-title a { font-size:22px; }
-	.league .match:only-child .match-title .uniform { width:56px; }
+	.league .match:only-child .match-title > .uniform { width:56px; }
 	.league .match:only-child .match-title small { font-size:15px; }
 	.profile .club { padding:15px 10px; }
 	.profile .club .uniform { width:74px; }
@@ -261,7 +260,7 @@ footer a { color:white; margin-left:10px; }
 	.profile table:not(.roster) td { font-weight:bold; }
 }
 @media(max-width:740px) {
-	.league .match-title :is(.news-photo,.scene) { display:none; }
+	.league .match-title :is(.news-photo,.club-emblem) { display:none; }
 	.expected:not([hidden]) { padding:6px; font-size:12px; }
 	.expected b { font-size:14px; }
 }

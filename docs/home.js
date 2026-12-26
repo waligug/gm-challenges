@@ -14,7 +14,7 @@ const action = ({c,mine,started}) => mine
 	? h("a", {class:"scorelink",href:`#/result/${c.id}/${mine.pid}`, "aria-label":c.title+" score "+fixed(mine.total)},fixed(mine.total))
 	: started ? progressActions(c) : play(c,"Play","textbtn play");
 
-const illustration = c => h("figure", {class:"story-photo"}, picture(c,"card",true), byline(c));
+const illustration = c => h("figure", {class:"story-photo"}, picture(c,"card",true), byline(c,true));
 
 const story = (entry, photo) => {
 	const {c} = entry, href = "#/challenge/"+c.id;
@@ -38,6 +38,8 @@ const entryRow = (entry, opener) => {
 		h("div",{class:"entry-action"},difficultyTag(c),action(entry)));
 };
 
+export const shortList = entries => h("ul",{class:"short-list"},entries.map(e=>entryRow(e,true)));
+
 const featured = ["luka-dal","giannis-mil","brown-bos","kat-nyk","mj-chi","kd-okc","wemby-sas","heatles-mia","butler-gsw","kawhi-tor","dame-mil","kd-hou"];
 const day = () => Math.floor(Date.now() / 86400000);
 const daily = (entries) => {
@@ -49,7 +51,7 @@ const daily = (entries) => {
 const rails = () => {
 	const stock = site.scenarios.map((c) => ({ c, stat: parFor(c) })).filter((e) => e.stat !== null).sort((a, b) => b.stat - a.stat);
 	const slots = Math.min(5, Math.ceil(stock.length / 2));
-	const list = (title, items) => items.length > 0 && h("section", null, h("h2", null, title), illustration(items[0].c),
+	const list = (title, items) => items.length > 0 && h("section", null, h("h2", null, title), illustration((items.find(({c})=>c.id!=="dame-por") ?? items[0]).c),
 		h("ul", { class: "leaders" }, items.slice(0, 5).map(({ c }) =>
 			h("li", null, h("a", { href: "#/challenge/" + c.id }, c.title),
 				h("div", null, badge(c), seasonName(c.firstSeason)+" "+c.abbrev)))));
@@ -111,7 +113,7 @@ export const homeView = ({signal}) => {
 	const pool = entries.filter(e=>e!==lead && !e.c.custom && !e.mine && !e.started && !e.friends && e.c.tagline);
 	const stories = Array.from({length:Math.min(3,pool.length)},(_,i)=>pool[(day()*3+i)%pool.length]);
 	const edition = h("div",{class:"edition"},feature(lead.c,true),
-		stories.map((e,i)=>story(e,i===1)), !lead.started && !lead.mine && steps(lead.c,true));
+		stories.map((e,i)=>story(e,i===1)), !lead.mine && steps(lead.c,true));
 	let expanded = false;
 	const more = h("button", {class:"btn more",onclick:()=>{
 		const shown = new Set([...list.querySelectorAll(".headline")].map(a=>a.href));
@@ -122,7 +124,7 @@ export const homeView = ({signal}) => {
 	const group = (heading,items,limit) => {
 		if (!items.length) return null;
 		return h("section",{class:"catalog-group"},h("h3",null,heading),
-			h("ul",null,items.slice(0,limit).map((entry,i)=>entryRow(entry,i===0))));
+			items.length<=3 && edition.hidden ? shortList(items) : h("ul",null,items.slice(0,limit).map((entry,i)=>entryRow(entry,i===0))));
 	};
 	const draw = () => {
 		const shown = search(entries.filter(({ c, mine, started, practice, friends }) =>
@@ -149,10 +151,12 @@ export const homeView = ({signal}) => {
 		more.hidden = edition.hidden || expanded || rest.length<=12;
 		more.textContent = "Show all " + shown.length;
 		list.classList.toggle("flat",flat);
-		list.replaceChildren(...(flat ? [h("ul",null,rest.map(e=>entryRow(e,false)))] :
+		list.classList.toggle("expanded", !flat && (expanded || edition.hidden || groups.length !== 2));
+		list.replaceChildren(...(flat ? [rest.length<=3 ? shortList(rest) : h("ul",null,rest.map(e=>entryRow(e,false)))] :
 			groups.map(([heading,items],i)=>group(heading,items,more.hidden ? items.length : limits[i]))));
 		if (!rest.length) list.append(h("div", { class: "empty" },
-			filter.team ? ["No challenge yet for the " + filter.team + ". ", h("a",{href:"#/make/"+encodeURIComponent(clubs.get(filter.team).abbrev)}, "Create one")] : "No matching challenges", h("button", { class: "textbtn", onclick: () => { resetFilters(); document.querySelector(".filters input").value = ""; draw(); } }, "Show all challenges")));
+			filter.team ? ["No challenge yet for the " + filter.team + ". ", h("a",{href:"#/make/"+encodeURIComponent(clubs.get(filter.team).abbrev)}, "Create one")] : "No matching challenges", h("button", { class: "textbtn", onclick: () => { resetFilters(); input.value = ""; draw(); } }, "Show all challenges")),
+			h("h3",null,"Other challenges"),shortList([lead,...stories].slice(0,3)));
 		count.textContent = filter.team || shown.length;
 		for (const b of buttons) b.setAttribute("aria-pressed", String(!filter.team && b.dataset.era === filter.era));
 	};
@@ -164,13 +168,12 @@ export const homeView = ({signal}) => {
 	return { title: "", body: h("div", null, h("div", {class:"team-picker"}, h("b",null, "Pick a team"), strip, scroll, menu), h("div", { class: "home" },
 		h("div", { class: "center" },
 			h("div",{class:"front-intro"},h("p",{class:"intro"},"Rebuild a real NBA team in ",h("b",null,"Basketball GM")," and compare scores with friends."),
-				h("button",{class:"textbtn find-game",onclick:()=>{input.focus();input.scrollIntoView({block:"center"});}},"Search")),
+				input),
 			edition),
 		rails(),
 		h("section", { class: "index" },
 				h("h2", null, "Challenges ", count),
 				h("div", { class: "filters" },
-					h("div", { class: "tabs", role: "group", "aria-label": "Filter challenges" }, buttons),
-					input),
+					h("div", { class: "tabs", role: "group", "aria-label": "Filter challenges" }, buttons)),
 				list, more))) };
 };

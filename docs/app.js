@@ -83,7 +83,7 @@ const route = async () => {
 	const [, page = "", ...rest] = location.hash.split("/"), main = document.getElementById("main");
 	const ctx = { signal, flash: null };
 	if (["challenge", "result", "practice"].includes(page)) [ctx.flash, site.flash] = [site.flash, null];
-	let view;
+	let view, focus;
 	try {
 		if (page === "") view = await homeView(ctx);
 		else if (page === "challenge") {
@@ -101,10 +101,24 @@ const route = async () => {
 			view = scoringView();
 			const state = store.read();
 			const latest = Object.values(state.results).map(rows => rows[state.me.pid]).filter(Boolean).sort((a,b) => b.at - a.at)[0];
-			view.rail.replaceChildren(playoffGuide(find(latest?.cid)?.seasons ?? 5));
-			// The per-finish point table replaces the raw playoff value range.
-			for (const row of view.body.querySelectorAll(".ranges tbody tr")) {
-				if (row.cells[0].textContent === "Average playoff value") row.remove();
+			const [ranges, rules] = view.body.querySelectorAll("details");
+			ranges.open = rules.open = true;
+			view.body.querySelector(".sheet").replaceWith(rules);
+			const seasons = rest[0] === "playoffs" && /^([1-9]|10)$/.test(rest[1]) ? Number(rest[1]) : find(latest?.cid)?.seasons;
+			const guide = playoffGuide(seasons ?? 5);
+			view.rail.replaceChildren(guide);
+			// The per-finish guide replaces the average playoff value row.
+			const rows = [...ranges.querySelectorAll("tbody tr")];
+			rows[1].remove();
+			const targets = new Map([
+				["record",[rows[0]]], ["playoffs",[guide]], ["rating",rows.slice(2,4)],
+				["future",[rows[4]]], ["finances",rows.slice(5)]
+			]);
+			const selected = targets.get(rest[0]);
+			if (selected) {
+				for (const el of selected) el.classList.add("selected-range");
+				focus = selected[0];
+				focus.tabIndex = -1;
 			}
 		}
 		else if (page === "you") view = await youView();
@@ -125,7 +139,10 @@ const route = async () => {
 	const side = view.rail;
 	main.replaceChildren(side ? h("div", { class: "inner" }, view.body, side) : view.body);
 	document.title = view.title ? `${view.title} | GM Challenges` : "GM Challenges";
-	if (!first) {
+	if (focus) {
+		focus.focus({preventScroll:true});
+		focus.scrollIntoView({block:"center"});
+	} else if (!first) {
 		scrollTo(0, 0);
 		main.querySelector("h1")?.focus({ preventScroll: true });
 	}

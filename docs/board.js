@@ -14,7 +14,7 @@ const sum = (rows, key) => rows.reduce((n, row) => n + (row[key] ?? 0), 0);
 const summary = (r) => {
 	const seasons = r.run.seasons;
 	const totals = Object.fromEntries(["won", "lost", "otl", "tied"].map((k) => [k, sum(seasons, k)]));
-	return { ...r, totals, titles: titles(r), rating: seasons.at(-1)?.ovrEnd,
+	return { ...r, totals, titles: titles(r),
 		profit: sum(seasons, "revenue") - sum(seasons, "expense") };
 };
 
@@ -50,14 +50,13 @@ const verdict = (c, [a, b], share) => {
 	};
 	const line = (p) => h("a", { class: order && p === winner ? "winner" : null, href: scoreLink(c, p) }, h("span", null, p.name), h("strong", {class:fixed(p.total).length>4 ? "wide" : null}, fixed(p.total)));
 	return h("div", { class: "verdict" },
-		h("div",{class:"match-banner"},newsFrame(c), h("div",null, h("h1",{tabindex:-1},h("a",{href:"#/challenge/"+c.id}, c.title)), h("small",null,seasonName(c.firstSeason)+" "+c.team))),
+		h("div",{class:"match-banner"},newsFrame(c,true), h("div",null, h("h1",{tabindex:-1},h("a",{href:"#/challenge/"+c.id}, c.title)), h("small",null,seasonName(c.firstSeason)+" "+c.team))),
 		h("div", { class: "scoreboard" }, line(a), line(b)),
 		h("div", { class: "decision" }, h("div", null, h("h3", null, headline),
 		h("p",{class:"gap-reason"},reason())), share));
 };
 
 const integer = (v) => signed(v, String);
-const winGap = (v) => integer(v) + (Math.abs(v) === 1 ? " win" : " wins");
 export const boxScore = (c, rows) => {
 	const players = rows.map(summary).sort((a, b) => Number(b.isMe) - Number(a.isMe) || a.name.localeCompare(b.name));
 	const me = players.find((r) => r.isMe) ?? store.mine(c.id);
@@ -80,15 +79,13 @@ export const boxScore = (c, rows) => {
 		h("div", { class: "boxscroll", tabindex: 0, role: "region", "aria-label": "Score comparison" },
 			h("table", { class: "box ledger" + (two ? " duel" : players.length === 3 ? " trio" : ""), vars: { players: players.length }, "aria-label": c.title },
 				h("thead", null, h("tr", null, h("th", { scope: "col" }, "Category"),
-					h("th", { class: "limit", scope: "col" }, "Max"),
+					h("th", { class: "limit", scope: "col" }, "Out of"),
 					players.map(p => h("th", {scope:"col",class:p.isMe ? "me":null},
 						h("a",{href:scoreLink(c,p)},p.name),p.isMe && " (you)",p.fired && h("small",null,"Fired"),p.late && h("small",null,"Late"))),
 					two && h("th", { scope:"col", title:players[0].name + " minus " + players[1].name }, "Diff."))),
 				pointRows(players, legend, c),
 				h("tbody", { class: "records" },
-					row("Record", (p) => p.totals.won, (_, p) => record(p.totals), "", winGap),
 					players.some(p=>p.titles) && row("Titles", (p) => p.titles, n => n ? [cup(),n] : "0", "", integer),
-					row("Final rating", (p) => p.rating == null ? null : Math.round(p.rating), String, "", integer),
 					row("Total profit", (p) => p.profit, money, "", (v) => signed(v, money),
 						(v) => Number((v / 1000).toFixed(Math.abs(v) >= 99950 ? 0 : 1)))))));
 	return h("section",{class:"scores" + (two ? " broadcast" : ""),vars:teamVars(c.colors)},

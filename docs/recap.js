@@ -4,14 +4,11 @@ import { fixed, h, record, seasonName } from "./dom.js";
 import { MAX } from "./lib/score.js";
 import { finishLabel } from "./playoffs.js";
 import { ROOT, copyButton, saveBlob, slug, toast } from "./site.js";
-import { isTitle, runFacts, who } from "./run-story.js";
+import { isTitle, runFacts, runStory, who } from "./run-story.js";
 import { colors } from "./sheet.js";
 
 const FONT = "Arial, sans-serif";
-const totals = r => {
-	const facts = runFacts(r);
-	return [facts.record, facts.titles.length && facts.finish, r.fired && "fired"].filter(Boolean).join(", ");
-};
+const totals = r => runFacts(r).record;
 const versus = (r, par) => {
 	if (par === null) return "";
 	const gap = Math.round((r.total - par) * 10) / 10;
@@ -20,13 +17,14 @@ const versus = (r, par) => {
 const lower = (t) => t[0].toLowerCase() + t.slice(1);
 
 
-export const recapText = (c, r, par, practice) => [
-	`${c.title} (${seasonName(c.firstSeason)} ${c.team})`,
-	`${who(r) ? who(r) + ": " : ""}${fixed(r.total)} out of 100, ${lower(runFacts(r).finish)}${par === null ? "" : ", " + versus(r, par)}${practice ? " (Not on the leaderboard)" : ""}`,
+export const recapText = (c, r, par) => [
+	runStory(c,r,par).headline,
+	`${who(r) ? who(r) + ": " : ""}${fixed(r.total)} out of 100${par === null ? "" : ", " + versus(r, par)}`,
 	"",
 	...r.run.seasons.map((s) => `${seasonName(s.season)}: ${record(s)}, ${lower(finishLabel(s))}`),
 	"",
 	`Total: ${totals(r)}`,
+	`${c.title} (${seasonName(c.firstSeason)} ${c.team})`,
 	...(c.custom ? [] : [`Challenge: ${ROOT}#/challenge/${c.id}`]),
 ].join("\n");
 
@@ -41,7 +39,7 @@ const loadLogo = async (src) => {
 	try { await img.decode(); return img; } catch { return null; }
 };
 
-export const recapImage = async (c, r, par, practice) => {
+export const recapImage = async (c, r, par) => {
 	const seasons = r.run.seasons, W = WIDTH, H = heightOf(r), M = 40;
 	const cats = Object.entries(r.categories);
 	const [logo, ball] = await Promise.all([loadLogo(logoURL(c)),loadLogo(new URL("favicon.svg",ROOT).href)]);
@@ -61,16 +59,16 @@ export const recapImage = async (c, r, par, practice) => {
 	x.fillRect(0,0,W,48);
 	if (ball) x.drawImage(ball,M,4,40,40);
 	text("GM CHALLENGES",M+50,33,26,{bold:true,color:"#fff"});
-	if (practice) text("Not on the leaderboard",W-M,32,22,{align:"right",color:"#fff"});
+
 	let left = M;
 	if (logo) {
 		const k = Math.min(100 / logo.naturalWidth, 100 / logo.naturalHeight);
 		x.drawImage(logo, M + 50 - logo.naturalWidth * k / 2, 126 - logo.naturalHeight * k / 2, logo.naturalWidth * k, logo.naturalHeight * k);
 		left += 122;
 	}
-	text(c.title, left, 100, 36, { bold: true, max: 690 - left });
+	text(runStory(c,r,par).headline, left, 100, 36, { bold: true, max: 755 - left });
 	text(`${seasonName(c.firstSeason)} ${c.team}`, left, 134, 22, { color: "#444", max: 690 - left });
-	text([who(r),runFacts(r).finish].filter(Boolean).join(" · "), left, 170, 23, { bold: true, max: 690 - left });
+	text([who(r),c.title].filter(Boolean).join(" · "), left, 170, 23, { bold: true, max: 690 - left });
 	text(fixed(r.total), W - M, 118, 72, { bold: true, align: "right" });
 	text("out of 100", W-M, 144, 22, {color:"#444",align:"right"});
 	text(versus(r, par), W - M, 172, 22, { color: "#444", align: "right", max: 300 });
@@ -100,9 +98,9 @@ export const recapImage = async (c, r, par, practice) => {
 	return new Promise((resolve, reject) => canvas.toBlob((b) => b ? resolve(b) : reject(new Error("Image unavailable")), "image/png"));
 };
 
-export const recapBox = (c, r, par, practice) => {
-	const text = recapText(c, r, par, practice);
-	const image = recapImage(c, r, par, practice);
+export const recapBox = (c, r, par) => {
+	const text = recapText(c, r, par);
+	const image = recapImage(c, r, par);
 	const img = h("img", { alt: "Recap picture with the same details", width: WIDTH, height: heightOf(r) });
 	const picture = h("div", { class: "recap-picture" }, img);
 	image.then((blob) => {

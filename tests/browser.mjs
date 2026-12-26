@@ -36,7 +36,7 @@ export const go = async (page, hash) => {
 };
 export const upload = async (page, file, { name, practice } = {}) => {
 	await page.locator("#league-file").setInputFiles(fixture(file));
-	if (name) await page.getByLabel("Leaderboard name").fill(name);
+	if (name) await page.getByLabel("Your name").fill(name);
 	if (practice || name) await page.getByRole("button", { name: practice ? "Get recap" : "Save official score" }).click();
 };
 // What a Copy button puts on the clipboard

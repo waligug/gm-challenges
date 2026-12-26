@@ -31,3 +31,6 @@ export const badge = (team) => {
 	img.src = url;
 	return h("span", { class:"uniform logo", "aria-hidden":"true" }, img);
 };
+
+
+export const emblem = team => h("span", { class:"club-emblem", vars:teamVars(team.colors) }, badge(team));

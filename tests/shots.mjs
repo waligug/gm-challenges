@@ -26,24 +26,32 @@ await run({ real: true }, async ({open}) => {
 		await shot("catalog-all");
 		await page.getByLabel("Search challenges").fill("Chicago");
 		await shot("search");
+		await page.getByLabel("Search challenges").fill("zzz");
+		await shot("no-results");
+		if (await page.getByLabel("Pick a team").isVisible()) await page.getByLabel("Pick a team").selectOption("Los Angeles Lakers");
+		else await page.getByRole("button",{name:"Los Angeles Lakers",exact:true}).click();
+		await shot("team");
+		await page.getByRole("button",{name:"All",exact:true}).click();
 		await page.getByLabel("Search challenges").fill("");
 		await go(page,"#/standings");
 		await shot("standings-new");
 		await go(page,"#/you");
 		await shot("profile-new");
 		await go(page,"#/scoring");
-		await page.locator(".details summary").first().click();
+		await page.locator(".scoring details[open] .ranges").waitFor();
 		await shot("scoring-new");
+		await go(page,"#/scoring/rating");
+		await shot("scoring-range");
 		await go(page,"#/credits");
 		await shot("credits");
 		const photoCount = await page.locator(".credits li").count();
 		if (photoCount) {
 			await page.evaluate(async () => {
 				const { site } = await import("./site.js");
-				const { photo, picture } = await import("./photos.js");
+				const { picture } = await import("./photos.js");
 				const { h } = await import("./dom.js");
-				const photos = site.scenarios.filter(photo).map(c => {
-					const img = picture(c, "header");
+				const photos = site.scenarios.map(c => {
+					const img = picture(c, "result");
 					return h("div", { class: "summary" }, h("div", { class: "band" }, img), c.id);
 				});
 				const grid = h("div", {id:"crops"}, photos);
@@ -92,7 +100,7 @@ await run({ real: true }, async ({open}) => {
 					const column = h("div", {class: home ? "center" : "story"}, group.map(c => feature(c, home)));
 					document.querySelector("main").replaceChildren(h("div", {class: home ? "home" : "challenge"}, column));
 				}, {home, start});
-				if (await page.locator(stack + " :is(svg.scene,img.news-photo,img.portrait-img)").count() !== 10 || await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth)) throw Error("Scene layout " + start);
+				if (await page.locator(stack + " :is(.club-emblem,img.news-photo,img.portrait-img)").count() !== 10 || await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth)) throw Error("Photo or logo layout " + start);
 				await page.locator(stack + " img").evaluateAll(images => Promise.all(images.map(i=>i.decode())));
 				await audit(page,stack+"-"+start+"-"+width);
 				await page.locator(stack).screenshot({path:path(start + "-" + (home ? "features" : "headers") + width + ".png")});
@@ -102,7 +110,7 @@ await run({ real: true }, async ({open}) => {
 		if (existsSync(file)) {
 			await page.reload();
 			await page.locator("#league-file").setInputFiles(file);
-			await page.getByLabel("Leaderboard name").fill("Ann");
+			await page.getByLabel("Your name").fill("Ann");
 			await page.getByRole("button", {name:"Save official score"}).click();
 			await page.locator(".report .sheet").waitFor();
 			await shot("live-result");
@@ -207,7 +215,7 @@ await run({}, async ({ open, problems }) => {
 		await shot("upload-sofar");
 		await page.keyboard.press("Escape");
 		await upload(page, "good.json");
-		await page.getByLabel("Leaderboard name").fill("Ann");
+		await page.getByLabel("Your name").fill("Ann");
 		await shot("review");
 		await page.getByRole("button", {name:"Save official score"}).click();
 		await page.locator(".result .box").waitFor();

@@ -36,12 +36,11 @@ const saveOptions = (c, a) => {
 		seen && h("p", {class:"notice"}, "You’ve already seen this score."),
 		official && store.me.name && h("p",{class:"saving-as"},"Saving as ",h("b",null,store.me.name)),
 		official && h("p",null,"You'll see your score after saving"),
-		(!official || !store.me.name) && h("div", { class: "field" }, h("label", { for: name.id }, official ? "Leaderboard name" : "Name (optional)"), name,
-			official && h("small",null,"Optional for a recap")),
+		(!official || !store.me.name) && h("div", { class: "field" }, h("label", { for: name.id }, "Your name ",h("span",null,"(optional for a recap)")), name),
 		h("div", { class: "save-options" },
-			official && h("div", null, h("button", { class: "btn primary" }, "Save official score"),h("small",null,"This can't be changed")),
+			official && h("div", null, h("button", { class: "btn primary" }, "Save official score"),h("small",null,"Goes on the leaderboard and can't be changed. Includes a recap.")),
 			h("div", null, h("button", { type: "button", class: "btn", onclick: () => save("practice") }, "Get recap"),
-				h("small", null, official ? "Not on the leaderboard, even later" : "Not on the leaderboard"))));
+				h("small", null, "This run can never go on the leaderboard."))));
 };
 
 const review = (c, a) => {

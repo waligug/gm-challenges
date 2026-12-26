@@ -10,7 +10,6 @@ import { message } from "./app.js";
 import { scoreSheet, verdictText } from "./sheet.js";
 import { boxScore, shareResult, titles } from "./board.js";
 import { banner, newsFrame } from "./photos.js";
-import { trophy, fired } from "./scenes.js";
 
 export const scoreBlock = (r, average, c) => h("div", { class: "scoreblock" },
 	h("strong", { class: "bigscore" }, fixed(r.total), h("small", null, " / 100")),
@@ -32,9 +31,8 @@ export const breakdown = (r, challenge) => {
 
 const blockedView = (c) => ({ redirect: "#/challenge/" + c.id });
 
-const award = (r) => r && (r.fired || titles(r) > 0) && h("span", { class: "award" }, r.fired ? fired() : trophy());
 const summary = (c, r) => h("div", {class:"summary"},
-	banner(c), r && (r.fired || titles(r) > 0) && h("strong", null, award(r), r.name + " · " + (r.fired ? "Fired" : runFacts(r).finish)));
+	banner(c), r && (r.fired || titles(r) > 0) && h("strong", null, r.name + " · " + (r.fired ? "Fired" : runFacts(r).finish)));
 
 const reportHeader = (c, r, average, practice, sharing, multi, recap) => {
 	const {headline,summary} = runStory(c,r,average);
@@ -45,12 +43,12 @@ const reportHeader = (c, r, average, practice, sharing, multi, recap) => {
 	}},"Get recap");
 	return h("header",{class:"dispatch"},
 		h("div",{class:"dateline"},badge(c),h("div",null,h("a",{href:"#/challenge/"+c.id},c.title),h("small",null,seasonName(c.firstSeason)+" "+c.team))),
-		newsFrame(c),
+		newsFrame(c,true),
 		h("div",{class:"writeup"},h("h1",{tabindex:-1},headline),h("p",null,summary)),
 		h("div",{class:"dispatch-bottom"},
 			h("div",{class:"scoreboard"},h("div",null,practice ? h("h2",null,"Your run") : who(r),r.late && " (late)",
 				practice && h("small",null,"Not on the leaderboard")),h("strong",{class:"bigscore"},fixed(r.total))),
-			award(r),!practice && h("div",{class:"actions"},sharing,get,multi && h("a",{href:"#/challenge/"+c.id},"Leaderboard"))));
+			!practice && h("div",{class:"actions"},sharing,get,multi && h("a",{href:"#/challenge/"+c.id},"Leaderboard"))));
 };
 
 export const resultView = async (cid, which, id, flash, report = false) => {
@@ -61,7 +59,7 @@ export const resultView = async (cid, which, id, flash, report = false) => {
 	if (!practice && !store.canView(cid, id)) return blockedView(c);
 	const r = scored(rec, c), par = parFor(c), vars = teamVars(c.colors);
 
-	const recap = recapBox(c, r, par, practice);
+	const recap = recapBox(c, r, par);
 	const rows = practice ? [] : store.leaderboard(c).rows;
 	const multi = rows.length > 1;
 	const sharing = !practice && shareResult(c, rec, multi && rec.pid === store.me.pid);

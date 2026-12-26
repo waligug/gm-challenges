@@ -1,5 +1,5 @@
 import { LABELS, MAX } from "./lib/score.js";
-import { seasonName, fixed, h, plural, record } from "./dom.js";
+import { seasonName, fixed, h, money, plural, record } from "./dom.js";
 import { averageHelp, averageLabel, parFor } from "./site.js";
 import { finishes } from "./playoffs.js";
 
@@ -27,7 +27,7 @@ export const facts = ({run, fired}, challenge) => {
 	};
 };
 export const scoringLink = () => h("a", {class:"guide-link", href:"#/scoring"}, "Scoring");
-const category = (key, reasons) => h(location.hash === "#/scoring" ? "span" : "a", location.hash === "#/scoring" ? {} : {href:"#/scoring"}, h("span",{class:"category-label"},key === "playoffs" ? "Playoffs" : LABELS[key]), h("small", null, reasons[key]));
+const category = (key, seasons) => h("a", {href:"#/scoring/"+key+(key==="playoffs" ? "/"+seasons : "")}, h("span",{class:"category-label"},key === "playoffs" ? "Playoffs" : LABELS[key]), h("small", null, measures[key]));
 const keys = Object.keys(MAX);
 export const colors = { record: "#145dc1", playoffs: "#c7192a", rating: "#00755d", future: "#653a9e", finances: "#b04a00" };
 export const signed = (value, format = fixed) => (value > 0 ? "+" : value < 0 ? "−" : "") + format(Math.abs(value));
@@ -55,14 +55,14 @@ export const stacks = (c, players, average = parFor(c), compact = false) => h("d
 
 export const pointRows = (players, legend, challenge) => {
 	const two = players.length === 2;
-	const reasons = players.map(p => facts(p,challenge));
+	const reasons = players.map(p => ({...facts(p,challenge), ...(players.length>1 && {finances:"Profit "+money(p.profit)})}));
 	const row = (key) => {
 		const points = players.map((p) => key ? p.categories[key].points : p.total);
 		const high = Math.max(...points);
 		const unique = points.length > 1 && points.filter((n) => n === high).length === 1;
 		if (unique && legend) legend.hidden = false;
 		return h("tr", { class: key ? "category" : "total", vars: key ? { color: colors[key] } : {} },
-			h("th", { scope: "row" }, key ? category(key, measures) : "Total"),
+			h("th", { scope: "row" }, key ? category(key, challenge.seasons) : "Total"),
 			players.length > 1 && h("td", { class: "limit" }, key ? MAX[key] : 100),
 			points.map((n, i) => best(unique && n === high, fixed(n), key && track(players[i], key), key && location.hash !== "#/scoring" && h("small", {class:"reason"}, reasons[i][key]))),
 			players.length === 1 && h("td", { class: "limit" }, key ? MAX[key] : 100),
@@ -75,5 +75,5 @@ export const scoreSheet = (c, p, title, average = parFor(c)) =>
 	h("section", { class: "sheet" }, h("h2", null, title && !p.run ? "Example · " + seasonName(c.firstSeason) + " " + c.team : title ?? "Points", !title && scoringLink()),
 		stacks(c, [p], average),
 		h("table", { class: "ledger" },
-			h("thead", null, h("tr", null, ["Category", "Earned", "Max"].map((label) => h("th", { scope: "col" }, label)))),
+			h("thead", null, h("tr", null, ["Category", "Earned", "Out of"].map((label) => h("th", { scope: "col" }, label)))),
 			pointRows([p], null, c)));

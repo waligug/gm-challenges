@@ -111,7 +111,6 @@ aside ol b { display: block; }
 .settings .field { flex: 1; min-width: 0; margin: 0; }
 .settings select { width: 100%; }
 .make h2 + .settings { margin-top: 10px; }
-aside .scene { display: block; width: 100%; }
 .make .row { margin: 0; }
 .extra-rules { display: block; margin-top: 4px; color: var(--navy); }
 .related { margin-top: 0; grid-column: 1 / -1; }
@@ -136,7 +135,6 @@ aside .scene { display: block; width: 100%; }
 .index h2 span::before { content: "(" }
 .index h2 span::after { content: ")" }
 .filters { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin: 3px 0 9px; }
-.filters input { font: 13px Arial,sans-serif; flex: 1 1 142px; max-width: 220px; }
 .tabs { display: flex; flex-wrap: wrap; }
 .tabs button { font: bold 13px Arial,sans-serif; padding: 7px 11px; background: var(--pale); color: var(--blue); border: 1px solid #95b2d8; }
 .cards, .names, .bars, .trades { list-style: none; padding: 0; }
@@ -310,7 +308,6 @@ dialog input { width: 100% }
 	.headline small { font: 13px Arial,sans-serif; }
 	.tabs { width: 100%; }
 	.tabs button { padding: 5px 6px; flex-grow: 1; }
-	.filters input { max-width: none; }
 	.feature p, .teamline { font-size: 14px; }
 	.summary { gap: 6px; }
 	.box { min-width: calc(100px + var(--players) * 89px); }
@@ -361,7 +358,7 @@ dialog input { width: 100% }
 }
 @media (max-width: 740px), (pointer: coarse) {
 	a, button, input:not([type=checkbox]), select, summary, .choice { min-height: 44px; }
-	input:not([type=checkbox]), select, textarea, .filters input { font-size: 16px; }
+	input:not([type=checkbox]), select, textarea { font-size: 16px; }
 	main a:not(.headline,.btn), .textbtn, summary { display: inline-flex; align-items: center; }
 	h1 a { max-width: 100%; }
 	aside section > a { padding: 4px 8px; }
@@ -520,5 +517,4 @@ dialog .actions { margin-bottom: 2px; }
 	.scoreblock { gap: 7px; }
 	.bigscore { font-size: 32px; }
 	.average { font-size: 13px; }
-	.preview .scene { height: 135px; }
 }

@@ -50,6 +50,11 @@ await run({ real: true }, async ({ open, url }) => {
 		} finally { site.photos = saved; }
 	});
 	assert.deepEqual(security, [null, null, 0, 1, "https://example.org/", "<img onerror=alert(1)> · CC", 100, 0]);
+	assert.deepEqual(await page.evaluate(async()=>{
+		const {site} = await import("./site.js");
+		const {rosterPhoto} = await import("./photos.js");
+		return ["luka-dal","luka-lal","giannis-mil","mj-chi","kat-nyk"].map(id=>!!rosterPhoto(site.scenarios.find(c=>c.id===id)));
+	}),[false,true,false,false,true]);
 	assert.equal(await page.locator(".front-story").count(),3);
 	assert.equal(await page.locator(".ranks:visible").count(),0);
 	await page.screenshot({ path: `${import.meta.dirname}/shots/real-home-phone.png` });
@@ -64,7 +69,7 @@ await run({ real: true }, async ({ open, url }) => {
 	await page.getByLabel("Search challenges").fill("");
 	await page.getByRole("button", {name:"Show all 40"}).click();
 	assert.equal(await page.locator(".entry:visible").count(), 36);
-	assert.equal(await page.locator(".opener .story-photo > :is(svg,.news-photo):visible").count(),2);
+	assert.equal(await page.locator(".opener .story-photo > :is(.club-emblem,.news-photo):visible").count(),2);
 	for (const c of list) {
 		await go(page, `#/challenge/${c.id}`);
 		assert.equal(await page.locator("h1").innerText(), c.title);
@@ -80,9 +85,12 @@ await run({ real: true }, async ({ open, url }) => {
 		assert.ok((await page.locator(".steps").innerText()).includes(String(c.firstSeason+c.seasons-1)));
 		if (!["shaq-orl","lebron-phi"].includes(c.id)) assert.ok(await page.locator(".story .credit a").first().isVisible());
 		assert.equal(await page.locator(".profile .uniform").count(),0);
+		assert.equal(await page.locator(".challenge .level").count(),1);
+		assert.doesNotMatch(text,/League rank/);
+		assert.match(text,/Computer's average score: \d+\.\d out of 100/);
 		assert.equal(await page.locator(".lineup-cards ol li").count(),3);
 		if (["fox-sac","giannis-mia","kawhi-lac"].includes(c.id)) assert.equal(await page.locator(".story .portrait-img").count(),1);
-		if (["lebron-phi","shaq-orl"].includes(c.id)) assert.equal(await page.locator(".cover .scene").count(),1);
+		if (["lebron-phi","shaq-orl"].includes(c.id)) assert.equal(await page.locator(".cover .club-emblem").count(),1);
 		assert.ok(!/undefined|NaN|\[object/.test(text), c.id);
 		assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${c.id} overflows`);
 		assert.equal((await fetch(url + c.file, { method: "HEAD" })).status, 200, c.file);
@@ -108,7 +116,7 @@ await run({ real: true }, async ({ open, url }) => {
 		const file = join(import.meta.dirname, "../../livetest/live-" + id + ".json.gz");
 		if (!existsSync(file)) continue;
 		await page.locator("#league-file").setInputFiles(file);
-		await page.getByLabel("Leaderboard name").waitFor();
+		await page.getByLabel("Your name").waitFor();
 		await page.getByRole("button", {name:"Save official score"}).waitFor();
 		assert.equal(await page.locator("dialog .proof, dialog .error").count(),0);
 		console.log(id, "eligible for official score");
@@ -133,12 +141,12 @@ await run({ real: true }, async ({ open, url }) => {
 	assert.match(await page.locator(".feature .teamline").innerText(), /2026-27 Atlanta Hawks[\s\S]*5 seasons/);
 	await page.locator(".challenge .roster li").first().waitFor();
 	assert.equal(await page.locator("h1").innerText(),"Hawks under a hard cap");
-	assert.match(await page.locator(".profile").innerText(), /average with a soft cap/);
+	assert.match(await page.locator(".profile").innerText(), /Based on a soft cap/);
 	assert.equal(await page.locator(".roster li").count(),5);
 	const launched = JSON.parse(gunzipSync(await playCustom(page, ".challenge .play")));
 	assert.equal(launched.gameAttributes.gmcDef.n, 5);
 	await page.locator(".feature .progress-actions .btn").waitFor();
-	assert.equal(await page.locator(".handoff").count(),0);
+	assert.equal(await page.locator(".handoff").count(),1);
 	await page.evaluate(()=>{window.open=()=>null;});
 	await page.getByText("Start over").click();
 	const file = page.waitForEvent("download");

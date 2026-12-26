@@ -1,6 +1,5 @@
-import { badge } from "./art.js";
+import { badge, emblem } from "./art.js";
 import { seasonName, h, plural, teamVars } from "./dom.js";
-import { scene } from "./scenes.js";
 import { site } from "./site.js";
 
 const clean = (v) => typeof v === "string" ? v.trim() : "";
@@ -30,20 +29,29 @@ export const photo = (c) => {
 		credit: clean(p.credit), license: clean(p.license), licenseUrl: clean(p.licenseUrl), source: clean(p.source) };
 };
 
-export const picture = (c, size, lazy = false) => {
+// Run coverage should only feature a player who started on this roster.
+export const rosterPhoto = c => {
 	const p = photo(c);
-	if (!p) return scene(c, { size });
+	return p && c.stars?.some(({name}) => p.alt === name || p.alt.startsWith(name+" ")) ? p : null;
+};
+
+export const picture = (c, size, lazy = false) => {
+	const p = size === "result" ? rosterPhoto(c) : photo(c);
+	if (!p) return emblem(c);
 	const image = h("img", { src: p.file, alt: p.alt, class: p.crop ? "portrait-img" : "news-photo", width: p.w, height: p.h,
 		vars: { x: p.x + "%", y: p.y + "%" }, loading: lazy ? "lazy" : "eager",
-		onerror: (e) => (p.crop ? image.parentNode : image)?.replaceWith(scene(c, { size })) });
+		onerror: () => (p.crop ? image.parentNode : image)?.replaceWith(emblem(c)) });
 	if (!p.crop) return image;
 	const [x,y,w] = p.crop;
 	return h("span",{class:"news-photo portrait",vars:{cx:-x+"%",cy:-y+"%",zoom:10000/w+"%"}},image);
 };
 
-export const byline = (c) => {
+const author = credit => credit.split(/ from |;| derivative work:/)[0]
+	.replace(/^.*photo by Lance Cpl\. /,"").replace(/^.*jpg: /,"");
+
+export const byline = (c, short = false) => {
 	const p = photo(c);
-	return p && h("small", {class:"credit"},h("a",{href:"#/credits/"+c.id},p.credit+" · "+p.license));
+	return p && h("small", {class:"credit"},h("a",{href:"#/credits/"+c.id},short ? author(p.credit) : p.credit+" · "+p.license));
 };
 export const creditsView = (id) => {
 	const available = site.scenarios.filter(photo).sort((a,b)=>Number(b.id===id)-Number(a.id===id));
@@ -58,12 +66,13 @@ export const creditsView = (id) => {
 };
 
 
-export const newsFrame = c => h("div",{class:"news-frame"}, picture(c,"hero"), byline(c));
+export const newsFrame = (c, result = false) => h("div",{class:"news-frame"},
+	picture(c,result ? "result" : "hero"), (!result || rosterPhoto(c)) && byline(c));
 
 export const banner = c => {
 	const title = h("h1", { tabindex:-1 }, c.title);
 	return h("div", { class:"team-banner", vars: teamVars(c.colors) },
 		badge(c), h("div", { class:"team-title" }, title,
 			h("div", { class:"teamline" }, seasonName(c.firstSeason) + " " + c.team + " · " + plural(c.seasons,"season"))),
-		h("div", {class:"team-photo"}, picture(c,"hero"),byline(c)));
+		h("div", {class:"team-photo"}, picture(c,"result"),rosterPhoto(c) && byline(c)));
 };

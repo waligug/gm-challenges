@@ -1,8 +1,8 @@
-import { CAPS, DIFFICULTIES, RESTRICTIONS, lastSeason, specialRules } from "./challenge.js";
+import { CAPS, DIFFICULTIES, RESTRICTIONS, lastSeason, packDef, specialRules } from "./challenge.js";
 import { DEFAULT_RULES } from "./lib/league.js";
 import { scored } from "./store.js";
-import { seasonName, fixed, h, ordinal, plural, teamVars } from "./dom.js";
-import { averageLabel, difficultyTag, challengeHash, parFor, site, started, store, teamCount } from "./site.js";
+import { seasonName, fixed, h, plural, teamVars } from "./dom.js";
+import { difficultyTag, challengeHash, parFor, site, started, store } from "./site.js";
 import { steps, invite, play, progressActions } from "./play.js";
 import { byline, newsFrame, picture } from "./photos.js";
 import { roster } from "./roster.js";
@@ -30,15 +30,15 @@ export const feature = (c, home) => {
 	const copy = h("div",{class:"copy"},
 		home && (active || names) && h("div",{class:"eyebrow"},active ? "In progress" : names ? "Waiting for your score" : ""),
 		h("h1",{tabindex:-1},home ? h("a",{href:"#/challenge/"+c.id},c.title) : c.title),
-		h("div",{class:"teamline"},h("span",null,team),h("span",{class:"length"},plural(c.seasons,"season")),difficultyTag(c)),
+		h("div",{class:"teamline"},h("span",null,team),h("span",{class:"length"},plural(c.seasons,"season")),home && difficultyTag(c)),
 		extras.length > 0 && h("div",{class:"extra-rules"},extras.join(" · ")),
-		names && h("p",{class:"notice",role:"status"},names," finished",home ? "" : " · Scores are hidden until you finish"),
+		names && h("p",{class:"notice",role:"status"},names," finished · Scores are hidden until you finish"),
 		(c.story || ((!active || names) && !done && c.tagline)) && h("p",{class:"story-text"},c.story || c.tagline),
 		active && nextStep(c),actions);
 	return h("div",{class:"feature",vars:teamVars(c.colors)},
-		home ? [h("div",{class:"hero"},picture(c,"hero"),byline(c)),copy] :
+		home ? [h("div",{class:"hero"},picture(c,"hero"),byline(c,true)),copy] :
 			h("div",{class:"cover"},h("div",{class:"crest"},badge(c)),copy,newsFrame(c)),
-		!home && !done && !active && steps(c,false));
+		!home && !done && steps(c,false));
 };
 
 const practiceList = (c) => {
@@ -75,9 +75,10 @@ export const challengeView = async (c, { signal }) => {
 			h("aside", null,
 				h("section", { class: "profile" }, h("h2", null, "Team profile"),
 					h("table", null, h("tbody", null,
-						row("Team rating", Math.round(c.shownOvr ?? c.startOvr)), row("League rank", ordinal(c.startRank) + " of " + teamCount(c)),
+						row("Team rating", Math.round(c.shownOvr ?? c.startOvr)),
 						par !== null && row(["Difficulty",h("small",null,"Set by how the computer does with this team")],difficultyTag(c)),
-						par !== null && row(averageLabel(c), fixed(par)))),
+						par !== null && h("tr",null,h("td",{class:"benchmark",colspan:2},"Computer's average score: ",h("b",null,fixed(par)+" out of 100"),
+							c.custom && packDef(c.def).r && h("small",null,rules.salaryCapType==="hard" ? "Based on a soft cap" : "Based on standard rules"))))),
 					done && roster(c, signal)),
 				h("section", null, h("h2", null, "Rules"),
 					h("p", null, c.startLabel),

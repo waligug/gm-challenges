@@ -225,6 +225,8 @@ test("result headlines use actual seasons, championships and dismissal", () => {
 	assert.match(story([4,1,4]).summary,/2026 and 2028/);
 	assert.equal(story([-1,-1]).headline,"Mavericks miss the playoffs in both seasons");
 	assert.match(story([0,3]).headline,/2027 Finals/);
+	assert.equal(story([1,0,3,3]).headline,"Mavericks lose the 2028 and 2029 Finals");
+	assert.equal(story([4,3,4,4]).headline,"Mavericks win three titles");
 	assert.match(story([0],true).headline,/fire Pat after one season/);
 	assert.doesNotThrow(()=>story([],true));
 });

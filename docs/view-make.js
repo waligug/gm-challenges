@@ -1,5 +1,5 @@
 import { CAPS, DIFFICULTIES, LIMITS, RESTRICTIONS, defId, defaultTitle, normalizeDef } from "./challenge.js";
-import { badge } from "./art.js";
+import { badge, emblem } from "./art.js";
 import { byline, photo, picture } from "./photos.js";
 import { roster } from "./roster.js";
 import { fixed, h, teamVars } from "./dom.js";
@@ -43,7 +43,7 @@ export const makeView = async ({ signal, teamCode }) => {
 		const matching = { "2005-0": "shaq-lal", "2008-0": "durant-sea", "2019-0": "kawhi-tor" };
 		const club = site.scenarios.find(c => c.id === matching[base.value] && c.team === t.name && photo(c));
 		profile.replaceChildren(...[h("h2", null, t.name),
-			h("div", {class:club ? "club-preview" : "club-emblem",vars:teamVars(t.colors)}, club && picture(club, "card"),badge(t)),
+			club ? h("div", {class:"club-preview",vars:teamVars(t.colors)},picture(club,"card"),badge(t)) : emblem(t),
 			h("div", { class: "teampreview" }, h("strong", null, `Rating ${Math.round(t.shownOvr ?? t.startOvr)}`)),
 			roster({ ...t, file: b.file }, loading.signal), club && byline(club), expected].filter(Boolean));
 		benchmark();

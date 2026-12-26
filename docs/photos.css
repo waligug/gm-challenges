@@ -3,8 +3,7 @@
 .credit { display: block; font: 12px/1.3 Arial,sans-serif; margin-top: 3px; text-align: right; }
 .story .steps { clear: both; }
 
-.award { display: inline-block; width: 60px; flex: none; }
-.award svg { width: 100%; height: 34px; display: block; }
+
 .status-line { display: flex; align-items: center; gap: 7px; }
 .credits ul { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1px; padding: 0; list-style: none; background: var(--rule); border: 1px solid var(--rule); }
 .credits li { display: flex; background: var(--pale); align-items: center; padding: 8px; gap: 12px; font: 13px/1.5 Arial,sans-serif; }
@@ -14,8 +13,8 @@
 @media(max-width:740px) {
 	.credit { font-size: 12px; }
 	.status-line { font-size: 13px; }
-	.award { width: 49px; }
-	.award svg { height: 29px; }
+
+
 	.picks .news-photo { width: 75px; margin: 0; flex: none; }
 	.credits ul { grid-template-columns: minmax(0,1fr); }
 	.credits img { width: 86px; }
