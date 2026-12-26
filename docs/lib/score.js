@@ -1,5 +1,5 @@
 // Scoring. Pure functions, shared by the website and the par simulator.
-export const SCORE_VERSION = 1;
+export const SCORE_VERSION = 2;
 export const MAX = { record: 30, playoffs: 35, rating: 15, future: 10, finances: 10 };
 export const LABELS = { record: "Regular season", playoffs: "Playoffs & titles", rating: "Team rating", future: "Future", finances: "Finances" };
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -10,12 +10,12 @@ export const winPct = (s) => {
 	const gp = s.won + s.lost + (s.tied ?? 0) + (s.otl ?? 0);
 	return gp ? (s.won + 0.5 * (s.tied ?? 0)) / gp : 0;
 };
-// 0 = missed playoffs, 1 = title. Deep runs count, but a title is worth nearly double a Finals loss.
+// 0 = missed playoffs, 1 = title. Deep runs count, but a title is worth 2.5 times a Finals loss.
 export const playoffValue = (s) => {
 	const r = s.playoffRoundsWon, R = s.numPlayoffRounds;
 	if (r < 0) return 0;
 	if (r >= R) return 1;
-	return 0.1 + (R > 1 ? 0.45 * (r / (R - 1)) : 0);
+	return 0.05 + (R > 1 ? 0.35 * (r / (R - 1)) : 0);
 };
 export const playoffLabel = (s) => {
 	const r = s.playoffRoundsWon, left = s.numPlayoffRounds - r;
@@ -37,7 +37,7 @@ export const scoreRun = (run, { seasons, startOvr }) => {
 	const last = rows.at(-1);
 	const done = !run.fired && !!last;
 	const record = 30 * per((s) => clamp((winPct(s) - 0.2) / 0.6));
-	const playoffs = 35 * clamp(per(playoffValue) / 0.8);
+	const playoffs = 35 * clamp(per(playoffValue) / 0.7);
 	let rating = 0, future = 0, finances = 0;
 	if (done) {
 		const ovr = last.ovrEnd ?? 0;

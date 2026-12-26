@@ -7,6 +7,7 @@ import realRosters from "../worker/core/realRosters/index.ts";
 import { helpers } from "../worker/util/index.ts";
 import { LEAGUE_DATABASE_VERSION, PHASE } from "../common/constants.ts";
 import { getDefaultSettings } from "../worker/views/newLeague.ts";
+import { unwrapGameAttribute } from "../common/unwrapGameAttribute.ts";
 import { last } from "../common/utils.ts";
 import { defaultGameAttributes, gameAttributesCache, gameAttributesKeysOtherSports } from "../common/defaultGameAttributes.ts";
 import { idb } from "../worker/db/index.ts";
@@ -52,7 +53,12 @@ test("gen", async () => {
 	if (real && startPhase >= PHASE.PLAYOFFS) for (const k of ["awards", "draftLotteryResults", "playoffSeries"]) keptKeys.add(k);
 	if (fromBase) for (const k of Object.keys(data)) keptKeys.add(k);
 	const settings: any = getDefaultSettings();
-	if (fromBase) for (const k of Object.keys(settings)) if (data.gameAttributes[k] !== undefined && !Array.isArray(data.gameAttributes[k])) settings[k] = data.gameAttributes[k]; // like the New League page does
+	// Like the New League page: the era's own settings (cap, luxury tax, series lengths) replace the defaults
+	if (data.gameAttributes) for (const k of Object.keys(settings)) {
+		if (["noStartingInjuries", "randomization", "realStats", "giveMeWorstRoster", "repeatSeason"].includes(k)) continue;
+		const v = unwrapGameAttribute(data.gameAttributes, k as any);
+		if (v !== undefined) settings[k] = v;
+	}
 	await league.createStream(data, {
 		confs: data.gameAttributes?.confs ?? last(defaultGameAttributes.confs).value,
 		divs: data.gameAttributes?.divs ?? last(defaultGameAttributes.divs).value,

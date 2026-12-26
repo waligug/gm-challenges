@@ -114,9 +114,12 @@ export const DEFAULT_RULES = { difficulty: 0, salaryCapType: "soft", challengeNo
 const FAIR_KEYS = ["aiTradesFactor", "budget", "challengeSisyphusMode", "challengeThanosMode", "draftType", "equalizeRegions", "forceHistoricalRosters", "gracePeriodEnd", "homeCourtAdvantage", "injuryRate", "luxuryPayroll", "luxuryTax", "maxContract", "maxContractLength", "maxRosterSize", "minContract", "minPayroll", "minRosterSize", "numGames", "numPlayersOnCourt", "numProgRerolls", "pace", "playerMoodTraits", "playersRefuseToNegotiate", "quarterLength", "realPlayerDeterminism", "rookiesCanRefuse", "rpdPot", "salaryCap", "softCapTradeSalaryMatch", "tradeDeadline", "tragicDeathRate"];
 const words = (k) => k.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
 
+// Goes up when the starting leagues change in a way that makes older runs unfair to compare
+export const LEAGUE_VERSION = 3;
+
 // Turn a base league into the exact starting file for a challenge
 export const prepareLeague = (data, { id, tid, rules = {}, def }) => {
-	const ga = { ...data.gameAttributes, userTid: tid, userTids: [tid], gmcId: id, realPlayerDeterminism: 1 }; // growth follows fixed careers, see tools/growth.mjs
+	const ga = { ...data.gameAttributes, userTid: tid, userTids: [tid], gmcId: id, gmcVersion: LEAGUE_VERSION, realPlayerDeterminism: 1 }; // growth follows fixed careers, see tools/growth.mjs
 	if (def) ga.gmcDef = def; // lets an upload find its own custom challenge
 	else delete ga.gmcDef;
 	for (const k of RULE_KEYS) if (rules[k] !== undefined) ga[k] = rules[k];
@@ -156,7 +159,7 @@ export const verifyRun = (data, challenge) => {
 	if (ga.gmcId === undefined) warnings.push("This file has no challenge stamp, so we can't be sure it began from the shared league.");
 	if (ga.startingSeason !== challenge.startingSeason) errors.push(`This league started in ${ga.startingSeason}, but the challenge starts in ${challenge.startingSeason}.`);
 	if (attr(ga, "userTid") !== challenge.tid) errors.push(`You need to be running ${challenge.team}.`);
-	if (ga.gmcId !== undefined && attr(ga, "realPlayerDeterminism") !== 1) errors.push("This league was made before player growth was the same for everyone. Press Play again for an official run.");
+	if (ga.gmcId !== undefined && ga.gmcVersion !== LEAGUE_VERSION) errors.push("This league was made before the challenge was updated. Press Play again for an official run.");
 	if (ga.godMode || ga.godModeInPast) errors.push("God Mode was used in this league.");
 	const min = ga.lowestDifficulty ?? ga.difficulty;
 	if (min < rules.difficulty) errors.push("The difficulty was set lower than the challenge allows.");

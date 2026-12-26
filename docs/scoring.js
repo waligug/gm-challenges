@@ -29,7 +29,7 @@ export const scoringView = () => ({
 		h("details", {class:"details"}, h("summary", null, "Point ranges"),
 			table(["Measure", "Zero", "Full credit", "Points"], [
 				["Win percentage", "20%", "80%", 30],
-				["Average playoff value", "0", "0.80", 35],
+				["Average playoff value", "0", "0.70", 35],
 				["Final team rating", "30", "80", 10],
 				["Rating change", "−10", "+30", 5],
 				["Future value vs league average", "0%", "200%", 10],
@@ -47,7 +47,7 @@ export const scoringView = () => ({
 			].map((line) => h("li", null, line))))),
 	rail: h("aside", null,
 		h("section", null, h("h2", null, "Playoff values"), trophy(),
-			table(["Finish", "Value"], [["Missed playoffs","0"],["First round","0.10"],["Second round","0.25"],["Conference finals","0.40"],["Finals","0.55"],["Champions","1.00"]])),
+			table(["Finish", "Value"], [["Missed playoffs","0"],["First round","0.05"],["Second round","0.17"],["Conference finals","0.28"],["Finals","0.40"],["Champions","1.00"]])),
 		h("section", null, h("h2", null, "Grades"),
 			table(["Grade", "Minimum"], [["A+",90],["A",80],["A-",70],["B+",60],["B",50],["C+",40],["C",30],["D",18],["F",0]]))),
 });

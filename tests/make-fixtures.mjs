@@ -48,7 +48,7 @@ const put = (name, value) => writeFileSync(new URL(name, DIR), value);
 put("data/scenarios.json", JSON.stringify(scenarios, null, 1));
 put("data/bases.json", JSON.stringify(bases));
 // Brooklyn has no par on purpose
-put("data/par.json", JSON.stringify({ scoreVersion: 1, sims: 4, par: Object.fromEntries(Object.entries(bases).map(([id, b]) => [id, Object.fromEntries(b.teams.filter((t) => t.abbrev !== "BKN").map((t) => [t.tid, Array.from({ length: 10 }, (_, i) => Math.round((62 - t.startRank + i * 0.3) * 10) / 10)]))])) }));
+put("data/par.json", JSON.stringify({ scoreVersion: 2, sims: 4, par: Object.fromEntries(Object.entries(bases).map(([id, b]) => [id, Object.fromEntries(b.teams.filter((t) => t.abbrev !== "BKN").map((t) => [t.tid, Array.from({ length: 10 }, (_, i) => Math.round((62 - t.startRank + i * 0.3) * 10) / 10)]))])) }));
 const start = (c) => prepareLeague(c.baseId === "fix-2025" ? A : B, { id: c.id, tid: c.tid, rules: {} });
 for (const c of scenarios) put(c.file, gzipSync(JSON.stringify(start(c))));
 
