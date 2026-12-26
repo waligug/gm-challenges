@@ -45,7 +45,7 @@ const review = (c, a) => {
 	status.className = "status";
 	status.textContent = "";
 	const errors = a.errors.filter((t) => !a.start || !t.startsWith("Only "));
-	body.append(h("p", { class: "teamline" }, c.team, " / ", c.year));
+	body.append(h("p", { class: "teamline" }, c.year, " ", c.team, a.usable && ", " + plural(a.run.seasons.length, "season")));
 	if (a.start) body.append(startCheck(a.start));
 	if (a.errors.length) body.append(h("div", { class: "notice bad", role: "alert" },
 		h("strong", null, a.usable ? "Practice only" : "Can't score this file"), errors.map((e) => h("p", null, e))));

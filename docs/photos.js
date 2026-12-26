@@ -51,10 +51,11 @@ export const creditsView = () => {
 };
 
 
-export const banner = (c, report = false) => {
+export const banner = (c, report = false, attribution = false) => {
 	const title = report ? h("a", { href: "#/challenge/" + c.id }, c.title) : h("h1", { tabindex:-1 }, c.title);
-	return h("div", { class:"team-banner", vars: teamVars(c.colors) },
+	const header = h("div", { class:"team-banner", vars: teamVars(c.colors) },
 		badge(c), h("div", { class:"team-title" }, title,
 			h("div", { class:"teamline" }, c.year + " " + c.team + " · " + plural(c.seasons,"season"))),
-		h("div", {class:"team-photo"}, picture(c,"hero")));
+		h("div", {class:"team-photo"}, picture(c,"hero"), attribution && photo(c) && h("span",{class:"corner-credit"}, external(photo(c).source,"Photo credit"))));
+	return attribution ? [header,credit(c)] : header;
 };

@@ -1,3 +1,4 @@
+import { finish } from "./playoffs.js";
 import { playoffLabel } from "./lib/score.js";
 import { scored } from "./store.js";
 import { lineChart } from "./charts.js";
@@ -28,7 +29,7 @@ export const breakdown = (r, challenge) => {
 			h("tbody", null, rows.map((x) => {
 				const label = playoffLabel(x);
 				return h("tr", { class: label === "Champions" ? "champ" : null },
-					h("th", { scope: "row" }, String(x.season)), h("td", null, record(x)), h("td", null, label),
+					h("th", { scope: "row" }, String(x.season)), h("td", null, record(x)), h("td", null, finish(x)),
 					h("td", null, x.ovrEnd === undefined ? "–" : String(Math.round(x.ovrEnd))),
 					h("td", { class: profit(x) < 0 ? "neg" : null }, money(profit(x))));
 			}))));

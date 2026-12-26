@@ -8,6 +8,7 @@ import { badge } from "./art.js";
 import { picture } from "./photos.js";
 import { stories } from "./home.js";
 import { picks } from "./picks.js";
+import { highlights, seasonLog } from "./history.js";
 import { rankManagers } from "./rank.js";
 
 const collect = () => {
@@ -43,7 +44,7 @@ const collect = () => {
 				if (!gm.last || gm.last.at < at) gm.last = { at, href: pair(c, mine, r), title: c.title };
 			}
 		}
-		games.push({ c, mine, byId, winner });
+		games.push({ c, mine, rows, byId, winner });
 	}
 	const managers = rankManagers(gms.values());
 	return { managers, games };
@@ -90,6 +91,7 @@ const series = ({ name, last, series: results }) => {
 
 export const standingsView = () => {
 	const { managers, games } = collect();
+	const log = seasonLog(games);
 	const rivals = managers.filter((gm) => gm.series.length);
 	const unplayed = site.scenarios.filter(c=>!games.some(g=>g.c.id === c.id));
 	return { title: "Standings", body: h("div", { class: "columns league" },
@@ -97,12 +99,13 @@ export const standingsView = () => {
 			h("p",null,"Open a friend’s result link to add them here."),
 			games.length > 0 && h("p",{class:"head-note"},"Each challenge you both finish counts as one head-to-head matchup."),
 			games.length ? [
-				h("section", null, h("h2", null, "Official results"), totals(managers, store.me.pid),
-					h("p", { class: "hint" }, "Ranked by head-to-head wins, then margin over the computer’s average, then average score."),
+				h("section", null, h("h2", null, "Ranked by head-to-head record"), totals(managers, store.me.pid),
+					h("p", { class: "hint" }, "Ties in wins go to the higher margin over the computer’s average, then the higher average score."),
 					games.some((g) => !g.mine) && h("p", { class: "hint" }, "Hidden scores count toward Played only.")),
-				h("section", null, h("h2", null, "By challenge"), h("ul", { class: "matches" }, games.map((g) => challengeRow(g, managers)))) ]
+				h("section", null, h("h2", null, "By challenge"), h("ul", { class: "matches" }, games.map((g) => challengeRow(g, managers)))), log ]
 				: [picks(true), h("a", { href: "#/", class: "back" }, "All challenges")]),
 		h("aside", {class:"side-b"},
+			highlights(games),
 			rivals.length > 1 && h("section", null, h("h2", null, "Your matchups"), h("ul", { class: "leaders" }, rivals.map(series))),
-			unplayed.length > 0 && stories("Next up", games.length ? unplayed.slice(0,3) : unplayed.slice(3,6)))) };
+			unplayed.length > 0 && stories("Next up", games.length ? unplayed.slice(0,3) : unplayed.slice(6,10)))) };
 };

@@ -18,7 +18,7 @@ export const specialRules = (rules) => [
 	...RESTRICTIONS.filter(([k]) => rules[k]).map(([, label]) => label.toLowerCase()),
 ].filter(Boolean);
 
-const defaultTitle = (team, rules) => {
+export const defaultTitle = (team, rules) => {
 	const club = team.split(" ").at(-1);
 	if (rules.salaryCapType === "hard") return club + " under a hard cap";
 	if (rules.salaryCapType === "none") return club + " without a cap";

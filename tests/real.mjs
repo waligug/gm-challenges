@@ -7,6 +7,7 @@ import { go, playCustom, run } from "./browser.mjs";
 
 await run({ real: true }, async ({ open, url }) => {
 	const page = await open({ width: 390, height: 844 });
+	await page.setViewportSize({width:1280,height:850});
 	await page.locator(".teams .logo img").first().evaluate(i=>i.decode());
 	await page.getByRole("button",{name:"Denver Nuggets",exact:true}).click();
 	await page.getByText(/No challenge yet for the Denver Nuggets/).waitFor();
@@ -14,7 +15,8 @@ await run({ real: true }, async ({ open, url }) => {
 	await page.locator("#team").waitFor();
 	assert.equal(await page.locator("#team option:checked").innerText(),"Denver Nuggets");
 	await go(page,"#/");
-	await page.getByRole("button",{name:"Dallas Mavericks",exact:true}).click();
+	await page.setViewportSize({width:390,height:844});
+	await page.getByLabel("Pick a team").selectOption("Dallas Mavericks");
 	assert.equal(await page.locator(".card:visible").count(),1);
 	await page.getByRole("button",{name:"All",exact:true}).click();
 	const list = await page.evaluate(() => fetch("data/scenarios.json").then((r) => r.json()));
@@ -45,7 +47,7 @@ await run({ real: true }, async ({ open, url }) => {
 	assert.equal(await page.locator(".card, .feature").count(), list.length);
 	await page.screenshot({ path: `${import.meta.dirname}/shots/real-home-phone.png` });
 	assert.equal(await page.locator(".card:visible").count(), 12);
-	assert.match(await page.locator(".handoff:visible").innerText(), /scroll down/);
+	assert.match(await page.locator(".handoff:visible").innerText(), /bottom of the long page/);
 	for (const [term, text] of [["mavs","Life after Luka"],["doncic","Luka's Lakers"],["greek freak","Giannis"],["luka trade","Life after Luka"]]) {
 		await page.getByLabel("Search challenges").fill(term);
 		assert.ok((await page.locator(".headline").first().innerText()).includes(text),term);
@@ -65,6 +67,9 @@ await run({ real: true }, async ({ open, url }) => {
 		const text = await page.locator("main").innerText();
 		if(c.note) assert.ok(text.includes(c.note),c.id);
 		assert.equal(await page.locator(".story .steps li").count(),3);
+		assert.ok((await page.locator(".steps").innerText()).includes(String(c.firstSeason+c.seasons-1)));
+		assert.ok(await page.locator(".corner-credit a").isVisible());
+		assert.equal(await page.locator(".profile .uniform").count(),0);
 		assert.ok(!/undefined|NaN|\[object/.test(text), c.id);
 		assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${c.id} overflows`);
 		assert.equal((await fetch(url + c.file, { method: "HEAD" })).status, 200, c.file);
@@ -101,7 +106,14 @@ await run({ real: true }, async ({ open, url }) => {
 	await page.locator(".preview .roster").waitFor();
 	assert.equal(await page.locator(".preview .news-photo").count(),0);
 	assert.ok(await page.locator(".preview .roster").evaluate(el=>el.offsetWidth>200));
+	assert.equal(await page.locator("#title").inputValue(),"Hawks rebuild");
+	await page.getByText("More options").click();
+	const tax = page.getByRole("checkbox",{name:/luxury tax/});
+	await tax.check();
 	await page.getByLabel("Salary cap").selectOption("hard");
+	assert.ok(await tax.isDisabled());
+	assert.ok(!await tax.isChecked());
+	assert.equal(await page.locator("#title").inputValue(),"Hawks under a hard cap");
 	await page.getByRole("button", { name: "Create challenge" }).click();
 	await page.locator(".challenge").waitFor();
 	assert.match(await page.locator(".feature .teamline").innerText(), /2027 Atlanta Hawks · 5 seasons/);

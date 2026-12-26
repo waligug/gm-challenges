@@ -31,14 +31,19 @@ await run({}, async ({ open, url }) => {
 	await checkSheet(solo.locator(".report .sheet"), [64.1]);
 	assert.equal(await solo.locator(".final .average").innerText(), "20.9 points better than the computer");
 	assert.equal(await solo.locator(".grade").count(),0);
-	assert.equal(await solo.locator(".category th small").first().innerText(), "267-143");
+	assert.equal(await solo.locator(".category .reason").first().innerText(), "267-143");
 	await go(solo, "#/scoring");
 	await checkSheet(solo.locator(".sheet"), [64.1]);
+	assert.deepEqual(await solo.locator(".guide td").allTextContents(), ["10","4","2.8","1.7","0.5","0"]);
+	await solo.locator("#guide-seasons").selectOption("10");
+	assert.equal(await solo.locator(".guide td").first().innerText(),"5");
+	assert.equal(await solo.getByText("Grades").count(),0);
 	await go(solo, "#/standings");
 	assert.equal(await solo.locator(".totals tbody tr").count(), 1);
 	assert.equal(await solo.locator(".totals tbody td").nth(1).innerText(), "0-0");
 	assert.equal(await solo.locator(".best").count(), 0);
 	await solo.getByRole("button", {name:"Invite"}).waitFor();
+	await solo.getByRole("heading",{name:"Ranked by head-to-head record"}).waitFor();
 	await solo.context().close();
 	const started = await open();
 	assert.doesNotMatch(await started.locator(".feature .handoff").innerText(), /Scroll down/);
@@ -81,6 +86,8 @@ await run({}, async ({ open, url }) => {
 	assert.match(await page.locator(".feature").innerText(), /Waiting for your score/i);
 	await go(page, "#/challenge/fix-luka");
 	assert.match(await page.locator(".feature .notice").innerText(), /Bob finished/);
+	assert.match(await page.locator(".feature").innerText(), /Dallas traded Luka/);
+	assert.match(await page.locator(".steps").innerText(), /2030 playoffs/);
 	const bobScore = await page.evaluate(async () => {
 		const [{ store, find }, { scored }] = await Promise.all([import("./site.js"), import("./store.js")]);
 		const s = JSON.parse(localStorage["gm-challenges"]), r = Object.values(s.results["fix-luka"])[0];
@@ -144,11 +151,14 @@ await run({}, async ({ open, url }) => {
 	await page.getByLabel("Leaderboard name").fill("Ann");
 	await page.getByText(/One try, can't be changed/).waitFor();
 	assert.equal(await page.locator("dialog .sheet, dialog .scoreblock, dialog .total").count(), 0);
+	assert.equal(await page.locator("dialog .teamline").innerText(),"2025 Dallas Mavericks, 5 seasons");
 	assert.equal(await page.locator("dialog .proof").innerText(), "Same start confirmed");
 	await page.getByRole("button",{name:"Save official score"}).click();
 	await page.locator(".verdict").waitFor();
 	assert.match(await main(), /Ann wins by 48.1/);
 	assert.match(await main(), /Biggest gap: Playoffs & titles, 17.3/);
+	assert.match(await page.locator(".gap-reason").innerText(), /Ann won .* playoff rounds/);
+	assert.equal(await page.locator(".scoreboard .uniform").count(),0);
 	assert.equal(await page.locator(".matchups").count(), 0);
 	assert.equal(await page.locator(".box .total .gap").innerText(), "+48.1");
 	await checkSheet(page.locator(".scores"), [64.1,16]);
@@ -229,7 +239,7 @@ await run({}, async ({ open, url }) => {
 	await page.getByLabel("Difficulty").selectOption("Hard");
 	await page.getByText("More options").click();
 	await page.getByLabel("No trades").check();
-	await page.getByLabel("Title (optional)").fill('<img src=x onerror="window.pwned=1">');
+	await page.getByLabel("Title").fill('<img src=x onerror="window.pwned=1">');
 	await page.getByLabel("Story (optional)").fill("<script>window.pwned=1</script>");
 	await page.getByLabel("Deadline (optional)").fill("2027-03-01");
 	await page.getByRole("button", { name: "Create challenge" }).click();
@@ -286,6 +296,12 @@ await run({}, async ({ open, url }) => {
 	}
 	await go(page, "#/you");
 	assert.equal(await page.locator(".backup").getAttribute("open"),null);
+	assert.equal(await page.locator(".games li").filter({hasText:"Life after Luka"}).count(),1);
+	assert.equal(await page.locator(".season-history option").count(),3);
+	assert.ok(await page.locator(".trophy-case .cup").count());
+	await page.locator(".season-history select").selectOption({label:"Life after Luka"});
+	assert.equal(await page.locator(".season-history .finish-line").count(),5);
+	assert.equal(await page.locator(".season-history .cup").count(),1);
 	await page.locator(".backup summary").click();
 	const code = await copied(page, "Copy backup code");
 	await go(cat, "#/you");

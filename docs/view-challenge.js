@@ -4,7 +4,7 @@ import { scored } from "./store.js";
 import { fixed, h, ordinal, plural } from "./dom.js";
 import { averageLabel, challengeHash, parFor, site, started, store, teamCount } from "./site.js";
 import { handoffHint, invite, play, progressActions } from "./play.js";
-import { banner, credit, picture } from "./photos.js";
+import { banner, picture } from "./photos.js";
 import { roster } from "./roster.js";
 import { badge } from "./art.js";
 import { leaderboard } from "./board.js";
@@ -16,8 +16,8 @@ const nextStep = (c) => {
 		`Export after the ${lastSeason(c)} playoffs or if fired.`);
 };
 
-const steps = () => h("ol", { class: "steps" },
-	["Play the seasons", "Tools > Export League", h("button",{class:"textbtn",type:"button",onclick:()=>document.getElementById("league-file").click()},"Upload")].map((label) => h("li", null, label)));
+const steps = (c) => h("ol", { class: "steps" },
+	[h("span",null, "Play ", plural(c.seasons, "season")), h("span", null,"Tools > Export League", h("small", null, "After the " + lastSeason(c) + " playoffs or if fired")), h("button",{class:"textbtn",type:"button",onclick:()=>document.getElementById("league-file").click()},"Upload")].map((label) => h("li", null, label)));
 
 export const feature = (c, home, signal) => {
 	const done = store.unlocked(c.id), progress = started(c), active = progress && !done;
@@ -27,22 +27,22 @@ export const feature = (c, home, signal) => {
 	const extras = c.custom ? specialRules(c.rules).filter((label) => !c.title.toLowerCase().includes(label)) : [];
 	const team = c.year + " " + c.team;
 	return h("div", { class: "feature" },
-		home ? h("div", { class:"hero" }, picture(c,"hero")) : [banner(c), credit(c)],
+		home ? h("div", { class:"hero" }, picture(c,"hero")) : banner(c, false, true),
 		h("div", { class: "copy" },
 			home && [h("div", { class: "eyebrow" }, active ? "In progress" : names ? "Waiting for your score" : "Featured challenge"),
 				h("h1", { tabindex: -1 }, h("a", { href: `#/challenge/${c.id}` }, c.title)),
 				h("div", { class:"teamline" }, team, h("span", { class:"season-meta" },length+" · Starts "+ordinal(c.startRank)))],
 			extras.length > 0 && h("div", {class:"extra-rules"}, extras.join(" · ")),
-			names ? h("p", { class: "notice", role: "status" }, names, " finished", home ? "" : " · Scores are hidden until you finish")
-				: !active && !done && c.tagline && h("p", null, c.tagline)),
-		active && nextStep(c),
+			names && h("p", { class: "notice", role: "status" }, names, " finished", home ? "" : " · Scores are hidden until you finish"),
+			(!active || names) && !done && c.tagline && h("p", null, c.tagline)),
+		active && (home ? nextStep(c) : progress.played > 0 && h("p", {class:"next"}, progress.played + " of " + c.seasons + " complete")),
 		h("div", { class: "actions" },
 			done && h("a", { class: "btn primary", href: `#/result/${c.id}/${store.me.pid}` }, "Your result"),
 			done ? play(c, "Play for practice", "textbtn") : active ? progressActions(c) : play(c),
 			!home && (c.custom && !done && !active ? invite(c, "btn primary", "Copy invite link") : invite(c)),
 			home && !active && h("a", { href: `#/challenge/${c.id}` }, "Details")),
 		!done && !active && handoffHint(),
-		!home && !done && steps());
+		!home && !done && steps(c));
 };
 
 const practiceList = (c) => {
@@ -79,7 +79,6 @@ export const challengeView = async (c, { signal }) => {
 				!done && h("section", { class: "lineup" }, h("h2", null, "Starting roster"), roster(c, signal))),
 			h("aside", null,
 				h("section", { class: "profile" }, h("h2", null, "Team profile"),
-					h("div", { class: "club" }, badge(c), h("strong", null, c.year + " " + c.team)),
 					h("table", null, h("tbody", null,
 						row("Team rating", Math.round(c.shownOvr ?? c.startOvr)), row("League rank", ordinal(c.startRank) + " of " + teamCount(c)),
 						par !== null && row(averageLabel(c), fixed(par)))),

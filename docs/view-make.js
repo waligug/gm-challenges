@@ -1,4 +1,4 @@
-import { CAPS, DIFFICULTIES, LIMITS, RESTRICTIONS, defId, normalizeDef } from "./challenge.js";
+import { CAPS, DIFFICULTIES, LIMITS, RESTRICTIONS, defId, defaultTitle, normalizeDef } from "./challenge.js";
 import { badge } from "./art.js";
 import { photo, picture } from "./photos.js";
 import { roster } from "./roster.js";
@@ -31,6 +31,7 @@ export const makeView = async ({ signal, teamCode }) => {
 	const current = () => site.bases[base.value].teams.find((t) => t.tid === Number(team.value));
 	const showTeam = () => {
 		const t = current();
+		updateTitle();
 		loading?.abort();
 		loading = new AbortController();
 		const b = site.bases[base.value];
@@ -62,10 +63,21 @@ export const makeView = async ({ signal, teamCode }) => {
 	const options = (list) => list.map(([label, v]) => h("option", { value: String(v) }, label));
 	const difficulty = h("select", { id: "difficulty" }, options(DIFFICULTIES));
 	difficulty.value = "0";
-	const cap = h("select", { id: "cap" }, options(CAPS));
+	const cap = h("select", { id: "cap", onchange: () => updateTitle() }, options(CAPS));
 	const checks = RESTRICTIONS.map(([k, label, hint]) => h("label", { class: "choice" }, h("input", { type: "checkbox", name: k }), h("span", null, h("strong", null, label), hint && " " + hint)));
 	const deadline = h("input", { id: "deadline", type: "date" });
 	const title = h("input", { id: "title", maxlength: LIMITS.title });
+	const tax = checks.find(label => label.querySelector("input").name === "challengeFiredLuxuryTax");
+	let suggested;
+	const updateTitle = () => {
+		const next = defaultTitle(current().name, {salaryCapType:cap.value});
+		if (!title.value || title.value === suggested) title.value = next;
+		suggested = next;
+		const input = tax.querySelector("input");
+		input.disabled = cap.value !== "soft";
+		if (input.disabled) input.checked = false;
+		tax.querySelector("span").lastChild.textContent = input.disabled ? " No luxury tax with this cap setting." : "";
+	};
 	const story = h("textarea", { id: "story", maxlength: LIMITS.story, rows: 4 });
 	const error = h("p", { class: "status error", role: "alert" });
 	fillTeams();
@@ -92,10 +104,10 @@ export const makeView = async ({ signal, teamCode }) => {
 				h("section", null, h("h2", null, "Team"), h("div", { class: "settings" }, field("base", "Starting point", base), field("team", "Team", team)), mobile),
 				h("section", null, h("h2", null, "Length and settings"),
 					h("div", { class: "field" }, h("label", { for: "seasons" }, "Seasons (1 to 10)"), h("div", { class: "row", role: "group", "aria-label": "Seasons" }, seasons, quick)),
-					h("div", { class: "settings" }, field("difficulty", "Difficulty", difficulty), field("cap", "Salary cap", cap)), field("deadline", "Deadline (optional)", deadline, "Later results are marked late.")),
+					h("div", { class: "settings" }, field("difficulty", "Difficulty", difficulty), field("cap", "Salary cap", cap)), field("title", "Title", title), field("deadline", "Deadline (optional)", deadline, "Later results are marked late.")),
 				h("details", { class: "details" }, h("summary", null, "More options"),
 					h("fieldset", { class: "choices" }, h("legend", null, h("h2", null, "Restrictions")), checks),
-					field("title", "Title (optional)", title), field("story", "Story (optional)", story)),
+					field("story", "Story (optional)", story)),
 				error, h("button", { class: "btn primary big" }, "Create challenge"))),
 			side),
 	};

@@ -25,6 +25,8 @@ await run({ real: true }, async ({open}) => {
 		await page.getByLabel("Search challenges").fill("");
 		await go(page,"#/standings");
 		await shot("standings-new");
+		await go(page,"#/you");
+		await shot("profile-new");
 		await go(page,"#/credits");
 		await shot("credits");
 		const photoCount = await page.locator(".credits li").count();
@@ -104,6 +106,8 @@ await run({ real: true }, async ({open}) => {
 			await shot("live-duel");
 			await go(page,"#/standings");
 			await shot("live-standings");
+			await go(page,"#/you");
+			await shot("live-profile");
 		}
 	}));
 });
@@ -214,7 +218,7 @@ await run({}, async ({ open, problems }) => {
 		await page.getByText("More options").click();
 		await page.getByLabel("Lose your best player every year").check();
 		await page.getByLabel("Fired if you miss the playoffs").check();
-		await page.getByLabel("Title (optional)").fill("Atlanta Hawks with two roster restrictions");
+		await page.getByLabel("Title").fill("Atlanta Hawks with two roster restrictions");
 		await page.getByLabel("Story (optional)").fill("Use the original draft class.");
 		await page.getByLabel("Deadline (optional)").fill("2027-03-01");
 		await shot("options");

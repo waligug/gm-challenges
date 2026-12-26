@@ -1,4 +1,5 @@
 import { creditsView } from "./photos.js";
+import { playoffGuide } from "./playoffs.js";
 import { scoringView } from "./scoring.js";
 import { decode } from "./codec.js";
 import { LIMITS, unpackDef } from "./challenge.js";
@@ -7,8 +8,9 @@ import { backupCode, context, copyButton, find, loadData, readBackup, site, stor
 import { challengeView } from "./view-challenge.js";
 import { compareView, resultView } from "./view-result.js";
 import { makeView } from "./view-make.js";
-import { homeView, rail, resetFilters } from "./home.js";
+import { homeView, resetFilters } from "./home.js";
 import { standingsView } from "./standings.js";
+import { myGames, gameList, profileSummary, seasonLog } from "./history.js";
 import { picks } from "./picks.js";
 import { enableUpload } from "./upload.js";
 
@@ -31,17 +33,14 @@ const customView = async (payload, ctx) => {
 };
 
 // ---- you
-const profileRail = () => {
-	const top = rail();
-	return top && h("aside",null,top);
-};
-
 const youView = async () => {
+	const games = myGames(), log = seasonLog(games);
 	const name = h("input", { id: "name", maxlength: LIMITS.name, value: store.me.name, autocomplete: "nickname", required: true });
 	const code = h("textarea", { id: "code", rows: 3, spellcheck: "false", autocomplete: "off" });
 	const error = h("p", { class: "status error", role: "alert" });
 	return {
 		title: "You",
+		rail:games.length > 0 && h("aside",null,profileSummary(games)),
 		body: h("div", { class: "narrow" }, h("h1", { tabindex: "-1" }, "Your profile"),
 			store.me.name && h("section", null, h("h2", null, "Name"), h("form", { class: "inline", onsubmit: (e) => {
 				e.preventDefault();
@@ -67,7 +66,7 @@ const youView = async () => {
 					} catch (err) {
 						error.textContent = err.message;
 					}
-				} }, h("label", { for: "code" }, "Backup code"), code, error, h("button", { class: "btn" }, "Restore"))), picks(false,true)),
+				} }, h("label", { for: "code" }, "Backup code"), code, error, h("button", { class: "btn" }, "Restore"))), games.length ? gameList(games) : picks(), log),
 	};
 };
 
@@ -98,7 +97,16 @@ const route = async () => {
 		else if (page === "credits") view = creditsView();
 		else if (page === "standings") view = standingsView();
 		else if (page === "make") view = await makeView({...ctx, teamCode:rest[0]});
-		else if (page === "scoring") view = await scoringView();
+		else if (page === "scoring") {
+			view = scoringView();
+			const state = store.read();
+			const latest = Object.values(state.results).map(rows => rows[state.me.pid]).filter(Boolean).sort((a,b) => b.at - a.at)[0];
+			view.rail.replaceChildren(playoffGuide(find(latest?.cid)?.seasons ?? 5));
+			// The per-finish point table replaces the raw playoff value range.
+			for (const row of view.body.querySelectorAll(".ranges tbody tr")) {
+				if (row.cells[0].textContent === "Average playoff value") row.remove();
+			}
+		}
 		else if (page === "you") view = await youView();
 		else view = message("Page not found", "Check the link.", h("a", { class: "btn", href: "#/" }, "All challenges"));
 	} catch (e) {
@@ -114,7 +122,7 @@ const route = async () => {
 		if (a.hash === "#/" + (["challenge","practice","result","compare","custom"].includes(page) ? "" : page)) a.setAttribute("aria-current", "page");
 		else a.removeAttribute("aria-current");
 	}
-	const side = view.rail ?? (page === "you" && profileRail());
+	const side = view.rail;
 	main.replaceChildren(side ? h("div", { class: "inner" }, view.body, side) : view.body);
 	document.title = view.title ? `${view.title} | GM Challenges` : "GM Challenges";
 	if (!first) {
@@ -134,7 +142,7 @@ const start = async () => {
 	enableUpload();
 	addEventListener("progresschange", () => {
 		resetFilters();
-		if (/^(#\/?|#\/challenge\/.*|#\/custom\/.*|#\/standings)?$/.test(location.hash)) route();
+		if (/^(#\/?|#\/challenge\/.*|#\/custom\/.*|#\/standings|#\/you)?$/.test(location.hash)) route();
 	});
 	addEventListener("hashchange", route);
 	route();

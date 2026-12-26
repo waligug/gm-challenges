@@ -2,9 +2,10 @@ import { h } from "./dom.js";
 import { packDef } from "./challenge.js";
 import { ROOT, GAME, challengeLink, copyButton, markStarted, runJob, saveBlob, slug, toast } from "./site.js";
 
-const instruction = () => "In the game tab, wait for Done!, then " + (matchMedia("(max-width:740px)").matches ? "scroll down and " : "") + "press ";
-const handoff = () => instruction() + "Create league.";
-export const handoffHint = () => h("small", {class:"handoff"}, instruction(),
+const instruction = "In the game tab, wait for Done!, then ";
+const phoneHint = "scroll down to the bottom of the long page and ";
+const handoff = () => instruction + (matchMedia("(max-width:740px)").matches ? phoneHint : "") + "press Create league.";
+export const handoffHint = () => h("small", {class:"handoff"}, instruction, h("span",{class:"phone-help"},phoneHint), "press ",
 	h("span", {class:"game-button"}, "Create league", h("img", {src:"pointer.svg",width:14,height:17,alt:""})));
 export const invite = (c, cls = "textbtn", label = "Invite") => copyButton(label, () => challengeLink(c), "Invite link copied", cls);
 const gameUrl = (url) => GAME + "/new_league#url=" + encodeURIComponent(url);

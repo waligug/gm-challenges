@@ -1,9 +1,9 @@
 import { compareResults, playoffLabel } from "./lib/score.js";
-import { h, fixed, record, money } from "./dom.js";
+import { h, fixed, record, money, plural } from "./dom.js";
 import { boardLink, copyButton, resultLink, store } from "./site.js";
-import { badge } from "./art.js";
+import { finish, cup } from "./playoffs.js";
 
-import { best, pointRows, signed, stacks } from "./sheet.js";
+import { best, facts, scoringLink, pointRows, signed, stacks } from "./sheet.js";
 
 export const pair = (c, a, b) => `#/compare/${c.id}/${a.pid}/${b.pid}`;
 export const scoreLink = (c, r) => `#/result/${c.id}/${r.pid}/report`;
@@ -30,14 +30,26 @@ const verdict = (c, [a, b], share) => {
 	const headline = !order ? "Tie" : winner.name + (winner.fired !== loser.fired
 		? " wins after " + loser.name + " was fired" : " wins by " + margin);
 	const gaps = Object.entries(a.categories).map(([key, cat]) => ({
-		label: cat.label, gap: Math.round(Math.abs(cat.points - b.categories[key].points) * 10) / 10,
+		key, label: cat.label, gap: Math.round(Math.abs(cat.points - b.categories[key].points) * 10) / 10,
 	}));
 	const max = Math.max(...gaps.map((g) => g.gap));
+	const biggest = gaps.find(g => g.gap === max);
+	const leader = a.categories[biggest.key].points > b.categories[biggest.key].points ? a : b;
+	const other = leader === a ? b : a;
+	const reason = () => {
+		const key = biggest.key;
+		if (key === "playoffs") {
+			const rounds = p => p.run.seasons.reduce((n,s) => n + Math.max(0,s.playoffRoundsWon),0);
+			if (rounds(leader) > rounds(other)) return leader.name + " won " + plural(rounds(leader),"playoff round") + " to " + other.name + "’s " + rounds(other);
+			return leader.name + " had " + facts(leader,c).playoffs;
+		}
+		return leader.name + " · " + facts(leader,c)[key] + " vs " + other.name + " · " + facts(other,c)[key];
+	};
 	const line = (p) => h("a", { class: order && p === winner ? "winner" : null, href: scoreLink(c, p) }, h("span", null, p.name), h("strong", null, fixed(p.total)));
 	return h("div", { class: "verdict" },
-		h("div", { class: "scoreboard" }, line(a), badge(c), line(b)),
+		h("div", { class: "scoreboard" }, line(a), line(b)),
 		h("div", { class: "decision" }, h("div", null, h("h3", null, headline),
-		h("p", null, max ? "Biggest gap: " + gaps.filter((g) => g.gap === max).map((g) => g.label).join(" & ") + ", " + fixed(max) : "All categories tied")), share));
+		h("p", null, max ? "Biggest gap: " + gaps.filter((g) => g.gap === max).map((g) => g.label).join(" & ") + ", " + fixed(max) : "All categories tied", max > 0 && h("span", {class:"gap-reason"}, reason()))), share));
 };
 
 const integer = (v) => signed(v, String);
@@ -62,7 +74,7 @@ export const boxScore = (c, rows, duel = false) => {
 		const season = (p) => p.run.seasons[i];
 		return [
 			row(c.firstSeason + i, (p) => season(p)?.won, (_, p) => record(season(p)), "year", winGap),
-			row("Playoffs", (p) => season(p)?.playoffRoundsWon, (_, p) => playoffLabel(season(p)), "finish", null),
+			row("Playoffs", (p) => season(p)?.playoffRoundsWon, (_, p) => finish(season(p)), "finish", null),
 		];
 	});
 	const years = h("tbody", { class: "years" }, seasons);
@@ -70,7 +82,7 @@ export const boxScore = (c, rows, duel = false) => {
 		toggle.setAttribute("aria-expanded", String(years.classList.toggle("expanded")));
 	} }, "Season by season");
 	return h("section", { class: "scores" },
-		h("div", { class: "bar" }, h("h2", null, two ? "Head-to-head" : "Leaderboard"), legend),
+		h("div", { class: "bar" }, h("h2", null, two ? "Head-to-head" : "Leaderboard"), legend, scoringLink()),
 		two ? verdict(c, players, share) : h("div", { class: "matchups" }, h("b", null, "Head-to-head"), players.filter((r) => !r.isMe).map((p) =>
 			h("a", { href: pair(c, me, p) }, "vs " + p.name)), share),
 		stacks(c, players),
@@ -84,7 +96,7 @@ export const boxScore = (c, rows, duel = false) => {
 					two && h("th", { scope: "col", title: players[0].name + " minus " + players[1].name }, "Diff."))),
 				pointRows(players, legend, c),
 				h("tbody", { class: "records" },
-					row("Titles", (p) => p.titles, String, "year", integer),
+					row("Titles", (p) => p.titles, n => n ? [cup(),n] : "0", "year", integer),
 					row("Record", (p) => p.totals.won, (_, p) => record(p.totals), "", winGap),
 					row("Final rating", (p) => p.rating == null ? null : Math.round(p.rating), String, "", integer),
 					row("Total profit", (p) => p.profit, money, "", (v) => signed(v, money),

@@ -207,5 +207,6 @@ test("search ranks matches across the team, stars and story, ignoring punctuatio
 	assert.equal(search(catalog,"doncic")[0].c.abbrev, "LAL");
 	assert.ok(search(catalog,"Greek Freak").some(({c})=>c.abbrev==="MIL"));
 	assert.deepEqual(search(catalog,"nonexistent Dončić!"), []);
-	assert.deepEqual(search(catalog,"luka trade").map(({c})=>c.id), ["luka-dal"]);
+	assert.deepEqual(search(catalog,"luka trade").map(({c})=>c.id), ["luka-dal","luka-lal"]);
+	assert.equal(search(catalog,"jordan")[0].c.id,"mj-chi");
 });
