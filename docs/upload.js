@@ -33,9 +33,11 @@ const saveOptions = (c, a) => {
 		locked && h("p", {class:"notice"}, "You already have an official score: ",
 			h("a", {href:`#/result/${c.id}/${locked.pid}/report`, onclick:()=>dialog.close()}, fixed(scored(locked,c).total)),
 			". This run can only be saved as practice."),
+		store.me.name && h("p",{class:"saving-as"},"Saving as ",h("b",null,store.me.name)),
+		official && h("p",{class:"one-try"}, "You can save only one official score per challenge."),
 		official && !store.me.name && h("div", { class: "field" }, h("label", { for: name.id }, "Leaderboard name"), name),
 		h("div", { class: "save-options" },
-			official && h("div", null, h("button", { class: "btn primary" }, "Save official score"), h("small", null, "One try, can't be changed")),
+			official && h("div", null, h("button", { class: "btn primary" }, "Save official score")),
 			h("div", null, h("button", { type: "button", class: "btn", onclick: () => save("practice") }, "Save as practice"),
 				h("small", null, "Private, unlimited tries"))));
 };
@@ -66,10 +68,10 @@ const review = (c, a) => {
 	const now = Date.now();
 	const r = scored(unpackResult(packResult({ ...a, cid: c.id, pid: store.me.pid, at: now, u: now }), span), span);
 	body.append(scoreBlock(r, parFor(c, span.seasons), c));
-	const [bars, ...report] = breakdown(r, c);
+	const [seasons, bars, ...report] = breakdown(r, c);
 	body.append(bars);
 	bars.querySelector(".total")?.remove();
-	body.append(h("details", { open: !a.final }, h("summary", null, "Seasons, charts and trades"), report));
+	body.append(h("details", { open: !a.final }, h("summary", null, "Seasons, charts and trades"), seasons, report));
 };
 
 const retry = () => [h("p", null, "In Basketball GM, use Tools > Export League and choose that file."), h("button", { class: "btn primary", onclick: () => {

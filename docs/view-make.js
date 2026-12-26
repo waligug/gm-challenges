@@ -2,8 +2,8 @@ import { CAPS, DIFFICULTIES, LIMITS, RESTRICTIONS, defId, defaultTitle, normaliz
 import { badge } from "./art.js";
 import { photo, picture } from "./photos.js";
 import { roster } from "./roster.js";
-import { fixed, h, ordinal, teamVars } from "./dom.js";
-import { parFor, site, store } from "./site.js";
+import { fixed, h, teamVars } from "./dom.js";
+import { difficultyTag, parFor, site, store } from "./site.js";
 import { message } from "./app.js";
 
 const field = (id, label, control, hint) => h("div", { class: "field" }, h("label", { for: id }, label), control, hint && h("p", { class: "hint", id: `${id}-hint` }, hint));
@@ -24,9 +24,13 @@ export const makeView = async ({ signal, teamCode }) => {
 	signal.addEventListener("abort", () => loading?.abort(), { once: true });
 	const expected = h("div",{class:"expected"});
 	const benchmark = () => {
-		const average = parFor({baseId:base.value, tid:Number(team.value)}, Number(seasons.value));
+		const selection = {baseId:base.value, tid:Number(team.value), seasons:Number(seasons.value)};
+		const average = parFor(selection);
+		profile.querySelector(".teampreview .level")?.remove();
+		const tag = difficultyTag(selection);
+		if (tag) profile.querySelector(".teampreview").append(tag);
 		expected.hidden = average === null;
-		expected.replaceChildren("Computer’s average, standard rules", h("b",null,average === null ? "" : fixed(average)));
+		expected.replaceChildren("Computer's average, standard rules", h("b",null,average === null ? "" : fixed(average)),h("small",null,"What the computer scores running this team"));
 	};
 	const current = () => site.bases[base.value].teams.find((t) => t.tid === Number(team.value));
 	const showTeam = () => {
@@ -40,7 +44,7 @@ export const makeView = async ({ signal, teamCode }) => {
 		const club = site.scenarios.find(c => c.id === matching[base.value] && c.team === t.name && photo(c));
 		profile.replaceChildren(h("h2", null, t.name),
 			h("div", {class:club ? "club-preview" : "club-emblem",vars:teamVars(t.colors)}, club && picture(club, "card"),badge(t)),
-			h("div", { class: "teampreview" }, h("strong", null, `Rating ${Math.round(t.shownOvr ?? t.startOvr)}`), `Starts ${ordinal(t.startRank)} of ${b.teams.length}`),
+			h("div", { class: "teampreview" }, h("strong", null, `Rating ${Math.round(t.shownOvr ?? t.startOvr)}`)),
 			roster({ ...t, file: b.file }, loading.signal), expected);
 		benchmark();
 	};
@@ -104,7 +108,7 @@ export const makeView = async ({ signal, teamCode }) => {
 				h("section", null, h("h2", null, "Team"), h("div", { class: "settings" }, field("base", "Starting point", base), field("team", "Team", team)), mobile),
 				h("section", null, h("h2", null, "Length and settings"),
 					h("div", { class: "field" }, h("label", { for: "seasons" }, "Seasons (1 to 10)"), h("div", { class: "row", role: "group", "aria-label": "Seasons" }, seasons, quick)),
-					h("div", { class: "settings" }, field("difficulty", "Difficulty", difficulty), field("cap", "Salary cap", cap)), field("title", "Title", title), field("deadline", "Deadline (optional)", deadline, "Later results are marked late.")),
+					h("div", { class: "settings" }, field("difficulty", "Game difficulty", difficulty), field("cap", "Salary cap", cap)), field("title", "Title", title), field("deadline", "Deadline (optional)", deadline, "Later results are marked late.")),
 				h("details", { class: "details" }, h("summary", null, "More options"),
 					h("fieldset", { class: "choices" }, h("legend", null, h("h2", null, "Restrictions")), checks),
 					field("story", "Story (optional)", story)),

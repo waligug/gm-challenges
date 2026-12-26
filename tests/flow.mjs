@@ -29,7 +29,7 @@ await run({}, async ({ open, url }) => {
 	assert.equal(await solo.locator(".report .points .category:visible").count(), 5);
 	assert.equal(await solo.locator(".proof,.box, .share input").count(), 0);
 	await checkSheet(solo.locator(".report .sheet"), [64.1]);
-	assert.equal(await solo.locator(".final .average").innerText(), "20.9 points better than the computer");
+	assert.equal(await solo.locator(".report-cover .average").innerText(), "20.9 points better than the computer’s average");
 	assert.equal(await solo.locator(".grade").count(),0);
 	assert.equal(await solo.locator(".category .reason").first().innerText(), "267-143");
 	await go(solo, "#/scoring");
@@ -43,9 +43,15 @@ await run({}, async ({ open, url }) => {
 	assert.equal(await solo.locator(".totals tbody td").nth(1).innerText(), "0-0");
 	assert.equal(await solo.locator(".best").count(), 0);
 	await solo.getByRole("button", {name:"Invite"}).waitFor();
-	await solo.getByRole("heading",{name:"Ranked by head-to-head record"}).waitFor();
+	await solo.getByRole("heading",{name:"Head-to-head wins decide the order"}).waitFor();
 	await solo.context().close();
 	const started = await open();
+	for (const path of ["#/you","#/standings"]) {
+		await go(started,path);
+		assert.equal(await started.locator(".sample").count(),1);
+		assert.equal(await started.locator(".example .play").count(),1);
+	}
+	await go(started,"#/");
 	assert.doesNotMatch(await started.locator(".feature .handoff").innerText(), /Scroll down/);
 	await started.locator(".feature .play").evaluate(a => a.addEventListener("click",e => e.preventDefault()));
 	await started.locator(".feature .play").click();
@@ -59,7 +65,7 @@ await run({}, async ({ open, url }) => {
 	await action.getByText("Upload finished league").waitFor();
 	assert.equal(await started.locator(".feature .handoff").count(),0);
 	const step = started.waitForEvent("filechooser");
-	await started.locator(".steps button").click();
+	await started.locator(".feature .progress-actions .btn").click();
 	assert.equal(await (await step).element().getAttribute("id"),"league-file");
 	await started.context().close();
 	const page = await open();
@@ -149,7 +155,7 @@ await run({}, async ({ open, url }) => {
 	}, bytes);
 	await page.locator("main").dispatchEvent("drop", { dataTransfer: dt });
 	await page.getByLabel("Leaderboard name").fill("Ann");
-	await page.getByText(/One try, can't be changed/).waitFor();
+	await page.getByText(/only one official score/).waitFor();
 	assert.equal(await page.locator("dialog .sheet, dialog .scoreblock, dialog .total").count(), 0);
 	assert.equal(await page.locator("dialog .teamline").innerText(),"2025 Dallas Mavericks, 5 seasons");
 	assert.equal(await page.locator("dialog .proof").innerText(), "Same start confirmed");
@@ -164,9 +170,12 @@ await run({}, async ({ open, url }) => {
 	await checkSheet(page.locator(".scores"), [64.1,16]);
 	assert.equal(await page.locator(".verdict .share").count(), 1);
 	assert.match(await page.locator(".box tr").filter({has:page.getByText("Record",{exact:true})}).locator(".gap").innerText(), /^\+\d+ wins$/);
-	assert.equal(await page.locator(".finish .gap").first().innerText(), "");
+	assert.equal(await page.locator(".paired-log .year").count(),2);
+	assert.equal(await page.getByText("Full leaderboard").count(),0);
 	await page.locator(".details summary").click();
-	const annLink = await copied(page, "Share result");
+	const message = await copied(page,"Share result");
+	assert.ok(message.startsWith("Ann finished Life after Luka. Play it and compare: "+url));
+	const annLink = message.split("compare: ").at(-1);
 	const dl = page.waitForEvent("download");
 	await page.getByRole("button", { name: "Download image" }).click();
 	assert.equal((await dl).suggestedFilename(), "life-after-luka-ann.png");
@@ -175,13 +184,13 @@ await run({}, async ({ open, url }) => {
 	await page.getByRole("heading", { name: "Head-to-head" }).waitFor();
 	assert.ok((await main()).includes(bobScore));
 	await go(page, "#/challenge/fix-luka");
-	assert.ok(await page.locator(".box .best").count() > 10);
-	assert.equal(await page.locator(".box tr").filter({hasText:"Future"}).locator(".best").count(), 0);
-	assert.equal(await page.getByRole("radio").count(), 0);
-	assert.equal(await page.locator(".box thead a").count(), 2);
+	assert.equal(await page.locator(".ranked li").count(),2);
+	assert.equal(await page.getByText("Compare",{exact:true}).count(),1);
+	assert.equal(await page.locator(".box").count(),0);
 	assert.equal(await page.locator(".share input").count(),0);
 	await upload(page,"bad.json");
 	await page.locator("dialog .notice a").waitFor();
+	await page.getByText("Saving as Ann").waitFor();
 	assert.equal(await page.locator("dialog .notice a").innerText(),"64.1");
 	assert.doesNotMatch(await page.locator("dialog").innerText(), /Official score saved/);
 	await page.getByRole("button",{name:"Save as practice"}).click();
@@ -212,16 +221,17 @@ await run({}, async ({ open, url }) => {
 	assert.ok(await page.getByRole("button", {name:"Invite"}).count());
 	assert.equal(await page.locator(".match .play").count(), 1);
 	await go(page, "#/challenge/fix-luka");
-	assert.equal(await page.locator(".box .total .best").count(), 0);
+	assert.equal(await page.locator(".ranked li").count(), 3);
 	await page.getByLabel("Include everyone's scores").check();
-	const board = await copied(page, "Share result");
-	await page.getByRole("link", {name:"vs Sam"}).click();
+	const board = (await copied(page, "Share result")).split("compare: ").at(-1);
+	await page.locator(".ranked li").filter({hasText:"Sam"}).getByText("Compare").click();
 	await page.getByRole("heading", {name:"Tie", exact:true}).waitFor();
+	await page.getByRole("link",{name:"Full leaderboard"}).waitFor();
 	assert.equal(await page.locator(".box .best").count(), 0);
 	assert.equal(await page.locator(".gap").first().innerText(), "0.0");
 	assert.equal(await page.locator(".years").isVisible(), false);
-	await page.getByRole("button", {name:"Season by season"}).click();
-	assert.equal(await page.locator(".years .year:visible").count(),5);
+	await page.locator(".paired-log summary").click();
+	assert.equal(await page.locator(".years .year:visible").count(),2);
 	// the leaderboard link merges, twice is harmless, order doesn't matter
 	const cat = await open();
 	for (const l of [annLink, board, board, bobLink]) {
@@ -249,7 +259,7 @@ await run({}, async ({ open, url }) => {
 	await page.getByRole("button",{name:"Copied",exact:true}).waitFor();
 	await page.locator("#toast").waitFor({state:"hidden"});
 	assert.equal(await page.locator("#toast").textContent(), "");
-	assert.equal(await page.locator(".story .steps li").count(),3);
+	assert.equal(await page.locator(".story .steps li").count(),4);
 	assert.match(await page.locator(".challenge aside").innerText(), /Computer's average, standard rules/);
 	assert.equal(link, page.url());
 	await cat.goto(link);
@@ -310,12 +320,12 @@ await run({}, async ({ open, url }) => {
 	await cat.getByRole("button", { name: "Restore" }).click();
 	await cat.getByRole("link", { name: "Ann" }).waitFor();
 	await go(cat, "#/challenge/fix-luka");
-	assert.equal(await cat.locator(".box thead a").count(), 3);
+	assert.equal(await cat.locator(".ranked li").count(), 3);
 	await go(cat, "#/you");
 	await cat.getByLabel("Your name").fill("Annie");
 	await cat.getByRole("button", { name: "Save" }).click();
 	await go(cat, "#/challenge/fix-luka");
-	assert.match(await cat.locator(".box .me").innerText(), /Annie/);
+	assert.match(await cat.locator(".ranked .me").innerText(), /Annie/);
 
 	// keyboard
 	await go(page, "#/");

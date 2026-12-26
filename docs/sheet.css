@@ -47,7 +47,7 @@ dialog .sheet td, dialog .sheet th { padding-block: 4px; }
 	.box.ledger .total td { font-size: 14px; }
 	.box.ledger.trio { min-width: 0; }
 	.box.ledger.trio th:first-child { width: 23%; }
-	.box.ledger.trio thead th { font-size: 11px; }
+	.box.ledger.trio thead th { font-size: 12px; }
 	.box.ledger.duel th:first-child { width: 26%; }
 	.box.ledger .category th { font-size: 12px; }
 	.box.ledger .category th::before { display: none; }

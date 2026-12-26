@@ -6,29 +6,22 @@ export const cup = () => s("svg", { class: "cup", viewBox: "0 0 24 28", width: 1
 	s("path", { d: "M5 2H19Q19 14 13 16V21L18 23V26H6V23L11 21V16Q5 14 5 2Z", fill: "#ffc644", stroke: "#734400", "stroke-width": 1.5 }),
 	s("path", { d: "M8 4Q8 11 11 13", fill: "none", stroke: "white", "stroke-width": 2 }));
 
-export const finish = (season) => {
+export const finish = (season, compact = false) => {
 	const label = playoffLabel(season);
+	const short = {"Missed playoffs":"Missed","Champions":"Title","Lost in Finals":"Finals","Conference finals":"Conf. finals"};
 	const won = season.playoffRoundsWon;
 	return h("span", { class: "finish-line" },
 		h("span", { class: "rounds", "aria-hidden": true },
 			Array.from({ length: season.numPlayoffRounds }, (_, i) => h("i", { class: i < won ? "won" : i === won ? "lost" : "" }))),
-		h("span", null, label === "Champions" && cup(), label));
+		h("span", {title:label}, label === "Champions" && cup(), compact ? short[label] ?? label.replace("Lost in round ","Rd. ") : label));
 };
 
-export const finishes = (rows) => {
-	const counts = new Map();
-	for (const row of [...rows].sort((a,b) => b.playoffRoundsWon - a.playoffRoundsWon)) {
-		const label = playoffLabel(row);
-		counts.set(label, (counts.get(label) ?? 0) + 1);
-	}
-	return [...counts].map(([label, n]) => {
-		if (label === "Champions") return plural(n, "title");
-		if (label === "Lost in Finals") return plural(n, "Finals loss", "Finals losses");
-		if (label === "Conference finals") return plural(n, "conference finals loss", "conference finals losses");
-		if (label === "Missed playoffs") return (counts.size > 1 ? "missed playoffs " : "Missed playoffs ") + (n === 1 ? "once" : n === 2 ? "twice" : plural(n,"time"));
-		if (label === "Lost in round 1") return plural(n, "first-round exit");
-		return plural(n, label === "Lost in round 2" ? "second-round exit" : label.replace("Lost in ", "") + " exit");
-	}).join(", ") || "No seasons played";
+export const finishes = rows => {
+	const count = rows.reduce((n,s)=>n+Math.max(0,s.playoffRoundsWon),0);
+	const titles = rows.filter(s=>s.playoffRoundsWon >= s.numPlayoffRounds).length;
+	if (!rows.length) return "No seasons played";
+	if (!count && rows.every(s=>s.playoffRoundsWon < 0)) return "Missed playoffs";
+	return plural(count,"round") + " won" + (titles ? ", " + plural(titles,"title") : "");
 };
 
 // A single finish with the other seasons left scoreless uses the game's actual cap and rounding.

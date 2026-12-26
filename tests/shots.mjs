@@ -78,7 +78,7 @@ await run({ real: true }, async ({open}) => {
 					const column = h("div", {class: home ? "center" : "story"}, group.map(c => feature(c, home)));
 					document.querySelector("main").replaceChildren(h("div", {class: home ? "home" : "challenge"}, column));
 				}, {home, start});
-				if (await page.locator(stack + " :is(svg.scene,img.news-photo)").count() !== 10 || await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth)) throw Error("Scene layout " + start);
+				if (await page.locator(stack + " :is(svg.scene,img.news-photo,img.portrait-img)").count() !== 10 || await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth)) throw Error("Scene layout " + start);
 				await page.locator(stack + " img").evaluateAll(images => Promise.all(images.map(i=>i.decode())));
 				await page.locator(stack).screenshot({path:path(start + "-" + (home ? "features" : "headers") + width + ".png")});
 			}
@@ -194,11 +194,12 @@ await run({}, async ({ open, problems }) => {
 			await page.getByRole("button", { name: "Download image" }).click();
 			await (await dl).saveAs(decodeURI(path("share-card.png")));
 		}
-		await page.getByRole("link", { name: "vs Bob" }).click();
+		await page.locator(".ranked li").filter({hasText:"Bob"}).getByText("Compare").click();
 		await page.getByRole("heading", {name:"Head-to-head"}).waitFor();
 		await shot("compare");
+		if (size.width === 1280 && await page.evaluate(()=>document.body.scrollHeight>1000)) problems.push("Long comparison");
 		if (label === "phone") {
-			await page.getByRole("button", {name:"Season by season"}).click();
+			await page.locator(".paired-log summary").click();
 			await shot("seasons-open");
 		}
 		await splitSeries(page);
@@ -213,6 +214,9 @@ await run({}, async ({ open, problems }) => {
 		await shot("result-fired");
 		await go(page, "#/challenge/fix-luka");
 		await shot("challenge-done");
+		await page.getByText("All stats").click();
+		await page.locator(".result .ranked").waitFor();
+		await shot("all-stats");
 		await go(page, "#/make");
 		await shot("make");
 		await page.getByText("More options").click();
@@ -238,6 +242,17 @@ await run({}, async ({ open, problems }) => {
 		await shot("broken-link");
 		await go(page, "#/");
 		await shot("home");
+		await page.evaluate(async () => {
+			const {store,find} = await import("./site.js");
+			const {lineScore} = await import("./linescore.js");
+			const c = find("fix-luka");
+			const gms = store.leaderboard(c).rows.slice(0,2);
+			for (const p of gms) p.run.seasons = p.run.seasons.concat(p.run.seasons);
+			const log = lineScore({...c,seasons:10},gms);
+			log.open = true;
+			document.querySelector("main").replaceChildren(log);
+		});
+		await shot("ten-seasons");
 	};
 	await Promise.all([session("desktop", { width: 1280, height: 850 }), session("phone", { width: 390, height: 844 }, { isMobile: true, hasTouch: true })]);
 });

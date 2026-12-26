@@ -1,5 +1,5 @@
-import { finish } from "./playoffs.js";
-import { playoffLabel } from "./lib/score.js";
+import { lineScore } from "./linescore.js";
+import { badge } from "./art.js";
 import { scored } from "./store.js";
 import { lineChart } from "./charts.js";
 import { resultCard } from "./card.js";
@@ -8,9 +8,9 @@ import { averageLabel, find, parFor, saveBlob, slug, store, toast } from "./site
 import { message } from "./app.js";
 import { scoreSheet, verdictText } from "./sheet.js";
 import { boxScore, shareResult, titles } from "./board.js";
-import { banner } from "./photos.js";
+import { banner, newsFrame } from "./photos.js";
 import { trophy, fired } from "./scenes.js";
-const profit = (r) => r.revenue - r.expense;
+
 const outcome = (r) => {
 	const n = titles(r);
 	if (r.fired) return "Fired after " + plural(r.run.seasons.length, "season");
@@ -23,25 +23,15 @@ export const scoreBlock = (r, average, c) => h("div", { class: "scoreblock" },
 export const breakdown = (r, challenge) => {
 	const rows = r.run.seasons;
 	const bars = scoreSheet(challenge, r, null, parFor(challenge, r.run.complete || r.fired ? challenge.seasons : rows.length));
-	const table = h("section", { class:"season-log" }, h("h2", null, "Season by season"),
-		h("table", { class: "seasons" },
-			h("thead", null, h("tr", null, ["Season", "Record", "Playoffs", "Rating", "Profit"].map((t) => h("th", { scope: "col" }, t)))),
-			h("tbody", null, rows.map((x) => {
-				const label = playoffLabel(x);
-				return h("tr", { class: label === "Champions" ? "champ" : null },
-					h("th", { scope: "row" }, String(x.season)), h("td", null, record(x)), h("td", null, finish(x)),
-					h("td", null, x.ovrEnd === undefined ? "–" : String(Math.round(x.ovrEnd))),
-					h("td", { class: profit(x) < 0 ? "neg" : null }, money(profit(x))));
-			}))));
+	const table = lineScore(challenge,[r]);
 	const years = rows.map((x) => String(x.season));
 	const charts = h("section", { class: "charts" },
-		lineChart({ title: "Team rating", labels: ["Start", ...years], format: (v) => String(Math.round(v)), series: [{ name: "Team rating", main: true, values: [challenge.shownOvr ?? challenge.startOvr ?? null, ...rows.map((x) => x.ovrEnd ?? null)] }] }),
 		lineChart({ title: "Revenue", labels: years, format: (v) => `$${Math.round(v / 1000)}M`, series: [{ name: "League average", values: rows.map((x) => x.leagueAvgRevenue) }, { name: challenge.abbrev, main: true, values: rows.map((x) => x.revenue) }] }));
 	const trades = r.trades.length > 0 && h("section", {class:"trade-log"}, h("h2", null, "Biggest trades"),
 		h("ul", { class: "trades" }, r.trades.map((t) => h("li", null,
 			h("p", { class: "trade-head" }, `${t.season}, with ${t.with}`),
 			h("dl", null, h("dt", null, "Got"), h("dd", null, t.got.join(", ") || "Nothing"), h("dt", null, "Gave"), h("dd", null, t.gave.join(", ") || "Nothing"))))));
-	return [bars, table, charts, trades];
+	return [table, bars, charts, trades];
 };
 
 const blockedView = (c) => ({ redirect: "#/challenge/" + c.id });
@@ -51,14 +41,12 @@ const summary = (c, r) => h("div", {class:"summary"},
 	banner(c), r && (r.fired || titles(r) > 0) && h("strong", null, award(r), r.name + " · " + outcome(r)));
 
 const reportHeader = (c, r, average, practice, sharing, image, multi) =>
-	h("header", { class: "final" },
-		banner(c, true),
-		h("div", { class: "final-line" },
-			h("div", { class: "identity" }, h("h1", { tabindex: -1 }, practice ? "Practice run" : r.name),
-				h("span", { class: "status-line" }, award(r), outcome(r), r.late && " (late)")),
-			scoreBlock(r, average, c)),
-		h("div", { class: "actions" }, sharing, image,
-			multi && h("a", { href: "#/challenge/" + c.id }, "Leaderboard")));
+	h("header",{class:"report-cover"},
+		h("div",{class:"report-team"},badge(c),h("div",null,h("a",{href:"#/challenge/"+c.id},c.title),h("small",null,c.year+" "+c.team))),
+		h("div",{class:"identity"},h("h1",{tabindex:-1},practice ? "Practice run" : r.name),
+			h("span",{class:"status-line"},award(r),outcome(r),r.late && " (late)")),
+		scoreBlock(r,average,c),newsFrame(c),
+		h("div",{class:"actions"},sharing,image,multi && h("a",{href:"#/challenge/"+c.id},"Leaderboard")));
 
 export const resultView = async (cid, which, id, flash, report = false) => {
 	const c = find(cid);
@@ -84,7 +72,7 @@ export const resultView = async (cid, which, id, flash, report = false) => {
 	const notice = flash?.map((text) => h("p", { class: "notice", role: "status" }, text));
 	const title = `${r.name || "Practice"}: ${c.title}`;
 	if (multi && !report) return { title, body: h("div", { class: "result" },
-		summary(c, r),
+		rows.length > 2 && summary(c, r),
 		notice, boxScore(c, rows),
 		h("details", { class: "details" }, h("summary", null, r.name + " · Full report"),
 			scoreBlock(r, par, c), image, h("div", { class: "flow" }, breakdown(r, c)))) };
@@ -103,6 +91,6 @@ export const compareView = async (cid, a, b) => {
 	return {
 		title: c.title,
 		body: h("div", { class: "comparison" },
-			summary(c), boxScore(c, pair, true)),
+			boxScore(c, pair)),
 	};
 };

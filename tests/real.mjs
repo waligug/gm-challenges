@@ -20,6 +20,12 @@ await run({ real: true }, async ({ open, url }) => {
 	assert.equal(await page.locator(".card:visible").count(),1);
 	await page.getByRole("button",{name:"All",exact:true}).click();
 	const list = await page.evaluate(() => fetch("data/scenarios.json").then((r) => r.json()));
+	assert.deepEqual(await page.evaluate(async()=>{
+		const {site,difficulty,parFor} = await import("./site.js");
+		const sorted = site.scenarios.slice().sort((a,b)=>parFor(b)-parFor(a)).map(difficulty);
+		return sorted;
+	}), [...Array(13).fill("Easy"),...Array(14).fill("Medium"),...Array(13).fill("Hard")]);
+	assert.equal(await page.locator(".home .steps li").count(),4);
 	const logos = await page.evaluate(async () => {
 		const { logoURL, badge } = await import("./art.js");
 		const team = {logo:"https://a.espncdn.com.evil.invalid/i/teamlogos/nba/500/dal.png", abbrev:"DAL"};
@@ -47,7 +53,7 @@ await run({ real: true }, async ({ open, url }) => {
 	assert.equal(await page.locator(".card, .feature").count(), list.length);
 	await page.screenshot({ path: `${import.meta.dirname}/shots/real-home-phone.png` });
 	assert.equal(await page.locator(".card:visible").count(), 12);
-	assert.match(await page.locator(".handoff:visible").innerText(), /bottom of the long page/);
+	assert.match(await page.locator(".handoff:visible").innerText(), /bottom without changing any settings/);
 	for (const [term, text] of [["mavs","Life after Luka"],["doncic","Luka's Lakers"],["greek freak","Giannis"],["luka trade","Life after Luka"]]) {
 		await page.getByLabel("Search challenges").fill(term);
 		assert.ok((await page.locator(".headline").first().innerText()).includes(text),term);
@@ -57,7 +63,7 @@ await run({ real: true }, async ({ open, url }) => {
 	await page.getByLabel("Search challenges").fill("");
 	await page.getByRole("button", {name:"Show all 40"}).click();
 	assert.equal(await page.locator(".card:visible").count(), 39);
-	assert.equal(await page.locator(".card .thumbnail :is(svg,img):visible").count(),39);
+	assert.equal(await page.locator(".card .thumbnail > :is(svg,.news-photo):visible").count(),39);
 	for (const c of list) {
 		await go(page, `#/challenge/${c.id}`);
 		assert.equal(await page.locator("h1").innerText(), c.title);
@@ -66,10 +72,13 @@ await run({ real: true }, async ({ open, url }) => {
 		assert.equal(await play.getAttribute("href"), "https://play.basketball-gm.com/new_league#url=" + encodeURIComponent(url + c.file));
 		const text = await page.locator("main").innerText();
 		if(c.note) assert.ok(text.includes(c.note),c.id);
-		assert.equal(await page.locator(".story .steps li").count(),3);
+		assert.equal(await page.locator(".story .steps li").count(),4);
 		assert.ok((await page.locator(".steps").innerText()).includes(String(c.firstSeason+c.seasons-1)));
-		assert.ok(await page.locator(".corner-credit a").isVisible());
+		if (!["shaq-orl","lebron-phi"].includes(c.id)) assert.ok(await page.locator(".corner-credit a").isVisible());
 		assert.equal(await page.locator(".profile .uniform").count(),0);
+		assert.equal(await page.locator(".lineup-cards ol li").count(),3);
+		if (["fox-sac","giannis-mia","kawhi-lac"].includes(c.id)) assert.equal(await page.locator(".story .portrait-img").count(),1);
+		if (["lebron-phi","shaq-orl"].includes(c.id)) assert.equal(await page.locator(".cover .scene").count(),1);
 		assert.ok(!/undefined|NaN|\[object/.test(text), c.id);
 		assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${c.id} overflows`);
 		assert.equal((await fetch(url + c.file, { method: "HEAD" })).status, 200, c.file);
@@ -116,10 +125,10 @@ await run({ real: true }, async ({ open, url }) => {
 	assert.equal(await page.locator("#title").inputValue(),"Hawks under a hard cap");
 	await page.getByRole("button", { name: "Create challenge" }).click();
 	await page.locator(".challenge").waitFor();
-	assert.match(await page.locator(".feature .teamline").innerText(), /2027 Atlanta Hawks · 5 seasons/);
-	await page.locator(".challenge .roster tbody tr").first().waitFor();
+	assert.match(await page.locator(".feature .teamline").innerText(), /2027 Atlanta Hawks[\s\S]*5 seasons/);
+	await page.locator(".challenge .roster li").first().waitFor();
 	assert.equal(await page.locator("h1").innerText(),"Hawks under a hard cap");
-	assert.equal(await page.locator(".roster tbody tr").count(),5);
+	assert.equal(await page.locator(".roster li").count(),5);
 	const launched = JSON.parse(gunzipSync(await playCustom(page, ".challenge .play")));
 	assert.equal(launched.gameAttributes.gmcDef.n, 5);
 	await page.locator(".feature .progress-actions .btn").waitFor();

@@ -1,14 +1,13 @@
 import { LABELS, MAX } from "./lib/score.js";
 import { fixed, h, plural, record } from "./dom.js";
-import { averageLabel, parFor } from "./site.js";
-
+import { averageHelp, averageLabel, parFor } from "./site.js";
 import { finishes } from "./playoffs.js";
 
 const measures = { record: "Win percentage", playoffs: "Rounds won and titles", rating: "Final rating and change", future: "Young players and picks", finances: "Profit vs cap and revenue vs league" };
 export const verdictText = (score, average) => {
 	const gap = Math.round((score - average) * 10) / 10;
 	if (!gap) return "Level with the computer’s average";
-	return plural(Math.abs(gap), "point") + (gap > 0 ? " better" : " worse") + " than the computer";
+	return plural(Math.abs(gap), "point") + (gap > 0 ? " better" : " worse") + " than the computer’s average";
 };
 export const facts = ({run, fired}, challenge) => {
 	if (!run) return measures;
@@ -28,7 +27,7 @@ export const facts = ({run, fired}, challenge) => {
 	};
 };
 export const scoringLink = () => h("a", {class:"guide-link", href:"#/scoring"}, "Scoring");
-const category = (key, reasons) => h(location.hash === "#/scoring" ? "span" : "a", location.hash === "#/scoring" ? {} : {href:"#/scoring"}, key === "playoffs" ? "Playoffs" : LABELS[key], h("small", null, reasons[key]));
+const category = (key, reasons) => h(location.hash === "#/scoring" ? "span" : "a", location.hash === "#/scoring" ? {} : {href:"#/scoring"}, h("span",{class:"category-label"},key === "playoffs" ? "Playoffs" : LABELS[key]), h("small", null, reasons[key]));
 const keys = Object.keys(MAX);
 export const colors = { record: "#145dc1", playoffs: "#c7192a", rating: "#00755d", future: "#653a9e", finances: "#b04a00" };
 export const signed = (value, format = fixed) => (value > 0 ? "+" : value < 0 ? "−" : "") + format(Math.abs(value));
@@ -47,7 +46,7 @@ export const segments = (p) => {
 
 export const stacks = (c, players, average = parFor(c), compact = false) => h("div", { class: "stacks" },
 	average !== null && h("div", { class: compact ? "cap-number" : "cap-key", vars: { mark: average }, title: averageLabel(c) },
-		h("span", { class: compact ? "sr" : null }, averageLabel(c), " "), h("b", null, fixed(average))),
+		h("span", { class: compact ? "sr" : null }, averageLabel(c), " "), h("b", null, fixed(average)), !compact && h("small",null,averageHelp)),
 	players.map((p) => h("div", { class: "scale" },
 		players.length > 1 && h("b", null, p.name),
 		h("div", { class: "stack", "aria-hidden": "true" },

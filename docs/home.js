@@ -1,7 +1,7 @@
 import { search } from "./search.js";
-import { fixed, h, ordinal, plural } from "./dom.js";
-import { customChallenges, parFor, site, store } from "./site.js";
-import { handoffHint, play, progressActions } from "./play.js";
+import { fixed, h, plural } from "./dom.js";
+import { averageHelp, customChallenges, difficultyTag, parFor, site, store } from "./site.js";
+import { play, progressActions } from "./play.js";
 import { feature } from "./view-challenge.js";
 import { picture } from "./photos.js";
 import { badge } from "./art.js";
@@ -18,11 +18,11 @@ const card = ({ c, mine, friends, started, practice }) => {
 				h("small", null, [
 					c.custom && c.title.includes(c.team) ? c.year : c.year + " " + c.team,
 					c.seasons !== 5 && !c.title.includes(plural(c.seasons, "season")) && plural(c.seasons, "season"),
-				].filter(Boolean).join(" · "), h("span", { class: "phone-rank" }, "Starts ", ordinal(c.startRank))),
+				].filter(Boolean).join(" · "), h("span", { class: "phone-rank" }, difficultyTag(c))),
 				(friends || (!mine && started) || practice) && h("small", { class: "state" }, [
-					!mine && started && "In progress", friends && (mine ? plural(friends, "other GM") : "Waiting for your score"), practice && "Practice",
+					!mine && started && "In progress · Tools > Export League", friends && (mine ? plural(friends, "other GM") : "Waiting for your score"), practice && "Practice",
 				].filter(Boolean).join(" · ")))),
-		h("span", { class: "rank" }, ordinal(c.startRank)),
+		h("span", { class: "rank" }, difficultyTag(c) ?? "-"),
 		mine ? h("a", { class: "scorelink", "aria-label": c.title + " score " + fixed(mine.total), href: `#/result/${c.id}/${mine.pid}` }, fixed(mine.total))
 			: started ? progressActions(c) : play(c));
 };
@@ -35,13 +35,11 @@ const daily = (entries) => {
 		if (game) return game;
 	}
 };
-export const stories = (title, games) => games.length > 0 && h("section", {class:"stories"}, h("h2", null, title),
-	games.map(c => h("a", {href:"#/challenge/"+c.id}, picture(c,"card",true), h("span", null,badge(c), c.title))));
 const rails = () => {
 	const stock = site.scenarios.map((c) => ({ c, stat: parFor(c) })).filter((e) => e.stat !== null).sort((a, b) => b.stat - a.stat);
 	const slots = Math.min(5, Math.ceil(stock.length / 2));
 	const list = (title, items) => items.length > 0 && h("section", null, h("h2", null, title),
-		h("div", { class:"avg-label" }, "Computer's score / 100"),
+		h("div", { class:"avg-label" }, "Computer's average", h("small",null,averageHelp)),
 		h("ul", { class: "leaders" }, items.slice(0, 5).map(({ c, stat }) =>
 			h("li", null, h("a", { href: "#/challenge/" + c.id }, c.title),
 				h("div", null, c.abbrev + " · " + c.year, h("b", null, fixed(stat)))))));
@@ -102,13 +100,12 @@ export const homeView = ({signal}) => {
 	const count = h("span", { role: "status" });
 	const hero = feature(lead.c, true);
 	const cards = new Map(entries.map((e) => [e, card(e)]));
-	const tip = h("div", { class: "hint" }, handoffHint());
 	const more = h("button", { class: "btn more", onclick: () => {
 		list.classList.remove("limited");
 		more.hidden = true;
 		list.children[12]?.querySelector("a").focus({ preventScroll: true });
 	} });
-	const heading = () => h("div", { class: "labels" }, h("span", null, "Team & season"), h("span", { class: "rank" }, "League rank"), h("span", null, "Game"));
+	const heading = () => h("div", { class: "labels" }, h("span", null, "Team & season"), h("span", { class: "rank" }, "Difficulty"));
 	const labels = h("div", {class:"list-head"}, heading(), heading());
 	const draw = () => {
 		const shown = search(entries.filter(({ c, mine, started, practice, friends }) =>
@@ -116,7 +113,6 @@ export const homeView = ({signal}) => {
 		menu.value = filter.team;
 		for (const button of strip.children) button.setAttribute("aria-pressed", String(filter.team === button.title));
 		hero.hidden = !!filter.team || !!filter.q.trim() || filter.era !== "all";
-		tip.hidden = !hero.hidden || !shown.some((e) => !e.mine && !e.started);
 		const rest = shown.filter((e) => hero.hidden || e !== lead);
 		if (!hero.hidden) rest.sort((a,b) => Number(waiting.includes(b)) - Number(waiting.includes(a)));
 		list.replaceChildren(...rest.map((entry) => cards.get(entry)));
@@ -137,13 +133,12 @@ export const homeView = ({signal}) => {
 	return { title: "", body: h("div", null, h("div", {class:"team-picker"}, h("b",null, "Pick a team"), strip, scroll, menu), h("div", { class: "home" },
 		h("div", { class: "center" },
 			h("p", { class: "intro" }, "Take over a real NBA team in ", h("b", null, "Basketball GM"), " and compare scores with friends. The game is free to play in your browser."),
-			hero,
-			h("div", {class:"how"}, h("b",null,"How to play"), "Keep the settings, use Tools > Export League and upload the file here.")),
+			hero),
 		rails(),
 		h("section", { class: "index" },
 				h("h2", null, "Challenges ", count),
 				h("div", { class: "filters" },
 					h("div", { class: "tabs", role: "group", "aria-label": "Filter challenges" }, buttons),
 					input),
-				tip, labels, list, more))) };
+				labels, list, more))) };
 };

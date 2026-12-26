@@ -11,7 +11,7 @@ html { background: #003695; color: #0a1323; font: 14px/1.42 Verdana, Arial, sans
 body { margin: 0 auto; max-width: 1040px; background: white; display: flex; flex-direction: column; min-height: 100vh; overflow-wrap: anywhere; }
 main { padding: 14px; flex: 1; }
 main:focus, h1:focus { outline: none; box-shadow: none; }
-footer { background: black; color: white; padding: 9px; text-align: center; font-size: 11px; }
+footer { background: black; color: white; padding: 9px; text-align: center; font-size: 12px; }
 a, .textbtn, summary { color: #00359e; text-decoration: underline; cursor: pointer; font-weight: bold; }
 a:hover, .textbtn:hover, summary:hover { color: var(--red) }
 button, input, textarea, select { font: inherit; color: inherit; max-width: 100%; border-radius: 0; }
@@ -78,7 +78,7 @@ aside section p:not(:empty) { margin: 9px }
 .leaders, aside ol { padding: 0 9px; list-style: none; }
 .leaders li, aside ol li { padding: 8px 0; border-bottom: 1px solid #669bce; }
 .leaders li:last-child, aside ol li:last-child { border: none }
-.leaders li div { display: flex; justify-content: space-between; align-items: baseline; color: var(--navy); font: 11px Verdana, sans-serif; }
+.leaders li div { display: flex; justify-content: space-between; align-items: baseline; color: var(--navy); font: 12px Verdana, sans-serif; }
 .leaders li b { font: bold 15px Arial, sans-serif; color: #080808; }
 aside ol { counter-reset: step; }
 aside ol li { counter-increment: step; position: relative; padding-left: 26px; }
@@ -87,7 +87,7 @@ aside ol b { display: block; }
 .intro:not(:empty) { font: 17px/1.32 Arial,sans-serif; margin: 0 0 13px; }
 .feature { display: flow-root; border-block: 1px solid #7c9dc7; padding: 14px 0; }
 .eyebrow, .index h2 { color: var(--red); background: white; text-transform: uppercase; font: bold 15px Verdana,sans-serif; letter-spacing: 3px; padding: 0 0 5px; }
-.eyebrow { font-size: 11px; letter-spacing: 1.8px; color: #153768; }
+.eyebrow { font-size: 12px; letter-spacing: 1.8px; color: #153768; }
 .teamline { font: bold 15px/1.25 Arial,sans-serif; }
 .more { display: block; width: 100%; margin: 9px 0; }
 .limited .card:nth-child(n+13) { display: none; }
@@ -198,7 +198,7 @@ aside th { text-align: right }
 .proof { display: inline-block; margin: 2px 0; padding: 3px 6px; color: #075834; font: bold 12px Arial,sans-serif; background: #dcf5e6; border: 1px solid #75aa91; }
 .proof::before { content: "✓ "; }
 .bar h2 { padding: 0; background: none; }
-.bar small { font-size: 11px; }
+.bar small { font-size: 12px; }
 .matchups { margin-inline: 6px; font: 13px Verdana,sans-serif; }
 .boxscroll { overflow: auto; }
 .box { table-layout: fixed; font: 14px Arial,sans-serif; }
@@ -206,7 +206,7 @@ aside th { text-align: right }
 .box th:first-child { width: 190px; position: sticky; left: 0; }
 .box tbody th { background: #d5e7f9; }
 .box thead th { color: white; background: #003583; }
-.box small { display: inline-block; margin-left: 4px; font-size: 11px; }
+.box small { display: inline-block; margin-left: 4px; font-size: 12px; }
 .total td, .series:not(:empty) { color: var(--navy); font: bold 21px Arial,sans-serif; }
 td.best { background: #ffeca7; color: #452900; font-weight: bold; }
 .year > * { border-top: 2px solid #809ec0; }
@@ -221,7 +221,7 @@ td.best { background: #ffeca7; color: #452900; font-weight: bold; }
 .trades dl { display: grid; grid-template-columns: 48px auto; font-size: 13px; }
 .trades dt { font-weight: bold; }
 .chart { background: var(--pale); padding: 8px; }
-.chart figcaption, .legend { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; }
+.chart figcaption, .legend { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; }
 .key::before { content: ""; display: inline-block; width: 14px; border-top: 3px dashed #555; margin-right: 4px; }
 .key.lead::before { border-top: 3px solid var(--blue) }
 .chart text { font: 12px Arial,sans-serif; }
@@ -301,7 +301,7 @@ dialog input { width: 100% }
 	.poster svg { max-width: 85%; }
 	.feature .play { padding: 6px 15px; }
 	.feature:has(.progress-actions) .actions { font: bold 13px Arial,sans-serif; }
-	.eyebrow { font-size: 10px; letter-spacing: 1px; }
+	.eyebrow { font-size: 12px; letter-spacing: 1px; }
 	.card, .labels { grid-template-columns: minmax(0,1fr) 65px; gap: 4px; padding: 6px 4px; }
 	.rank { display: none; }
 	.headline { gap: 6px; }
@@ -459,7 +459,7 @@ dialog .actions { margin-bottom: 2px; }
 	.box.duel th:last-child { width: 18%; }
 	.duel td, .duel th, .duel .gap, .duel .total .gap { padding: 5px 2px; font-size: 12px; }
 	.duel .total td:not(.gap) { font-size: 17px; }
-	.duel small { font-size: 10px; margin: 0 2px; }
+	.duel small { font-size: 12px; margin: 0 2px; }
 	.duel .total small { display: block; }
 	.totals th, .totals td { font-size: 12px; padding: 8px 2px; }
 	.totals th:nth-child(2) { width: 25%; }

@@ -1,12 +1,17 @@
 import { h } from "./dom.js";
-import { packDef } from "./challenge.js";
+import { lastSeason, packDef } from "./challenge.js";
 import { ROOT, GAME, challengeLink, copyButton, markStarted, runJob, saveBlob, slug, toast } from "./site.js";
 
-const instruction = "In the game tab, wait for Done!, then ";
-const phoneHint = "scroll down to the bottom of the long page and ";
-const handoff = () => instruction + (matchMedia("(max-width:740px)").matches ? phoneHint : "") + "press Create league.";
-export const handoffHint = () => h("small", {class:"handoff"}, instruction, h("span",{class:"phone-help"},phoneHint), "press ",
-	h("span", {class:"game-button"}, "Create league", h("img", {src:"pointer.svg",width:14,height:17,alt:""})));
+const handoff = () => "Wait for Done!, then press Create league at the bottom of the game page.";
+const gamePreview = () => h("span",{class:"preview-screen","aria-hidden":true},
+	h("span",null,"Basketball GM"),h("b",null,"Done!"),
+	h("strong",null,"Create league",h("img",{src:"pointer.svg",width:13,height:16,alt:""})));
+export const steps = (c,home) => h("ol",{class:"steps"},
+	h("li",{class:"handoff"},h("div",null,"Play and press Create league",
+		h("small",null,"Wait for Done!", h("span",{class:"phone-help"}, " and scroll to the bottom without changing any settings"))),gamePreview()),
+	h("li",null,"Play " + c.seasons + (c.seasons === 1 ? " season" : " seasons")),
+	h("li",null,h("div",null,"Tools > Export League",h("small",null,home?"After the last playoffs or if fired":"After the " + lastSeason(c) + " playoffs or if fired"))),
+	h("li",null,h("button",{type:"button",class:"textbtn",onclick:()=>document.getElementById("league-file").click()},"Upload here")));
 export const invite = (c, cls = "textbtn", label = "Invite") => copyButton(label, () => challengeLink(c), "Invite link copied", cls);
 const gameUrl = (url) => GAME + "/new_league#url=" + encodeURIComponent(url);
 const build = (c, signal) => runJob({

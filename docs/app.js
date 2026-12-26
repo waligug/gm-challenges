@@ -11,7 +11,7 @@ import { makeView } from "./view-make.js";
 import { homeView, resetFilters } from "./home.js";
 import { standingsView } from "./standings.js";
 import { myGames, gameList, profileSummary, seasonLog } from "./history.js";
-import { picks } from "./picks.js";
+import { picks, example } from "./picks.js";
 import { enableUpload } from "./upload.js";
 
 export const message = (title, text, action) => ({ title, body: h("div", { class: "narrow message" }, h("h1", { tabindex: "-1" }, title), h("p", { class: "lede" }, text), action, site.scenarios.length > 0 && picks()) });
@@ -66,7 +66,7 @@ const youView = async () => {
 					} catch (err) {
 						error.textContent = err.message;
 					}
-				} }, h("label", { for: "code" }, "Backup code"), code, error, h("button", { class: "btn" }, "Restore"))), games.length ? gameList(games) : picks(), log),
+				} }, h("label", { for: "code" }, "Backup code"), code, error, h("button", { class: "btn" }, "Restore"))), games.length ? gameList(games) : example(false), log),
 	};
 };
 

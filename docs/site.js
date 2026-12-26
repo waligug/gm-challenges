@@ -37,6 +37,21 @@ export const find = (id) => site.scenarios.find((c) => c.id === id) ?? customCha
 export const context = () => ({ bases: site.bases, find, fromDef });
 export const parFor = (c, seasons = c.seasons) => site.par?.[c.baseId]?.[c.tid]?.[seasons - 1] ?? null;
 export const averageLabel = (c) => c.custom && packDef(c.def).r ? "Computer's average, standard rules" : "Computer's average";
+// Rank the stock challenges by their simulated average. Custom teams use the same cutoffs.
+export const difficulty = c => {
+	const avg = parFor(c);
+	if (avg === null) return null;
+	const ranked = site.scenarios.map(x => ({id:x.id,avg:parFor(x)})).filter(x=>x.avg !== null).sort((a,b)=>b.avg-a.avg);
+	const count = Math.round(ranked.length/3);
+	const i = ranked.findIndex(x=>x.id === c.id);
+	if (i >= 0) return i < count ? "Easy" : i >= ranked.length-count ? "Hard" : "Medium";
+	return avg >= ranked[count-1]?.avg ? "Easy" : avg <= ranked[ranked.length-count]?.avg ? "Hard" : "Medium";
+};
+export const difficultyTag = c => {
+	const level = difficulty(c);
+	return level && h("span", {class:"level " + level.toLowerCase()}, level);
+};
+export const averageHelp = "What the computer scores running this team";
 export const teamCount = (c) => site.bases[c.baseId]?.teams.length ?? 30;
 
 // ---- links

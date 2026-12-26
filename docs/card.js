@@ -71,9 +71,10 @@ export const resultCard = async ({ challenge, result, par, vars, detail, average
 		image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(drawing));
 		await image.decode();
 	}
-	const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+	const scale = hasPhoto && p.crop ? width / (image.naturalWidth * p.crop[2]/100) : Math.max(width / image.naturalWidth, height / image.naturalHeight);
 	const w = width / scale, h = height / scale;
-	x.drawImage(image, (image.naturalWidth - w) * (p?.x ?? 50) / 100, (image.naturalHeight - h) * (p?.y ?? 50) / 100, w, h, left, top, width, height);
+	if (hasPhoto && p.crop) x.drawImage(image, image.naturalWidth * p.crop[0]/100 - w/2, image.naturalHeight * p.crop[1]/100,w,h,left,top,width,height);
+	else x.drawImage(image, (image.naturalWidth - w) * (p?.x ?? 50) / 100, (image.naturalHeight - h) * (p?.y ?? 50) / 100, w, h, left, top, width, height);
 	rect(vars.team2, left, top + height, width, 4);
 	text(fixed(result.total), 216, 422, 104, { ...on, max: 330 });
 	text("out of 100", 216, 457, 24, on);

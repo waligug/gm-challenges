@@ -131,7 +131,7 @@ footer a, footer a:hover { color:white; margin-left:10px; }
 	.columns .stories { display:none; }
 	.ledger .category th a { flex-direction:column; justify-content:center; align-items:start; line-height:1.2; }
 	.box.ledger .category th a { padding-left:0; }
-	.box.ledger .category th small { font-size:11px; }
+	.box.ledger .category th small { font-size:12px; }
 	.category th::before { left:5px; top:13px; }
 	.story .credit a { min-height:44px; }
 }
@@ -239,7 +239,7 @@ footer a, footer a:hover { color:white; margin-left:10px; }
 	.challenge .related { display:grid; grid-template-columns:minmax(0,1fr); gap:0; }
 	.challenge .related a { padding:7px; margin:0; border-bottom:1px solid var(--rule); }
 	.profile .club .uniform { width:42px; }
-	.ledger .points td .reason { font-size:11px; }
+	.ledger .points td .reason { font-size:12px; }
 }
 
 

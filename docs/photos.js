@@ -16,11 +16,16 @@ const external = (url, label) => {
 // Keep faces in frame in the shared 8:5 crop.
 const frameY = new Map([["ad-nop", 6], ["nets-bkn", 5], ["kd-bkn", 17], ["dame-por", 5]]);
 
+// For photos in other uniforms, specify the centre, top and width of the portrait as percentages.
+const portraits = {
+	"fox-sac":[59,0,68], "giannis-mia":[49,20,33], "kawhi-lac":[58,2.5,34],
+};
+
 export const photo = (c) => {
-	if (c.custom || !site.photos || !Object.hasOwn(site.photos, c.id)) return null;
+	if (["shaq-orl","lebron-phi"].includes(c.id) || c.custom || !site.photos || !Object.hasOwn(site.photos, c.id)) return null;
 	const p = site.photos[c.id];
 	if (!p || !/^photos\/[a-z0-9_-]+\.jpe?g$/i.test(clean(p.file))) return null;
-	return { file: clean(p.file), w: Number.isSafeInteger(p.w) && p.w > 0 ? p.w : 480,
+	return { crop: portraits[c.id], file: clean(p.file), w: Number.isSafeInteger(p.w) && p.w > 0 ? p.w : 480,
 		h: Number.isSafeInteger(p.h) && p.h > 0 ? p.h : 300, alt: clean(p.alt) || c.team, x: percent(p.x), y: frameY.get(c.id) ?? percent(p.y),
 		credit: clean(p.credit), license: clean(p.license), licenseUrl: clean(p.licenseUrl), source: clean(p.source) };
 };
@@ -28,9 +33,12 @@ export const photo = (c) => {
 export const picture = (c, size, lazy = false) => {
 	const p = photo(c);
 	if (!p) return scene(c, { size });
-	return h("img", { src: p.file, alt: p.alt, class: "news-photo", width: p.w, height: p.h,
+	const image = h("img", { src: p.file, alt: p.alt, class: p.crop ? "portrait-img" : "news-photo", width: p.w, height: p.h,
 		vars: { x: p.x + "%", y: p.y + "%" }, loading: lazy ? "lazy" : "eager",
-		onerror: (e) => e.currentTarget.replaceWith(scene(c, { size })) });
+		onerror: (e) => (p.crop ? image.parentNode : image)?.replaceWith(scene(c, { size })) });
+	if (!p.crop) return image;
+	const [x,y,w] = p.crop;
+	return h("span",{class:"news-photo portrait",vars:{cx:-x+"%",cy:-y+"%",zoom:10000/w+"%"}},image);
 };
 
 export const credit = (c) => {
@@ -51,11 +59,15 @@ export const creditsView = () => {
 };
 
 
-export const banner = (c, report = false, attribution = false) => {
-	const title = report ? h("a", { href: "#/challenge/" + c.id }, c.title) : h("h1", { tabindex:-1 }, c.title);
-	const header = h("div", { class:"team-banner", vars: teamVars(c.colors) },
+export const newsFrame = (c,creditLine=false) => {
+	const p = photo(c);
+	return h("div",{class:"news-frame"}, picture(c,"hero"),creditLine && p && h("span",{class:"corner-credit"},external(p.source,"Credit")));
+};
+
+export const banner = c => {
+	const title = h("h1", { tabindex:-1 }, c.title);
+	return h("div", { class:"team-banner", vars: teamVars(c.colors) },
 		badge(c), h("div", { class:"team-title" }, title,
 			h("div", { class:"teamline" }, c.year + " " + c.team + " · " + plural(c.seasons,"season"))),
-		h("div", {class:"team-photo"}, picture(c,"hero"), attribution && photo(c) && h("span",{class:"corner-credit"}, external(photo(c).source,"Photo credit"))));
-	return attribution ? [header,credit(c)] : header;
+		h("div", {class:"team-photo"}, picture(c,"hero")));
 };

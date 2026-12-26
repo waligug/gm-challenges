@@ -54,7 +54,7 @@ export const seedFriend = async (open, file, name) => {
 	await p.locator(".result .bigscore").waitFor();
 	const link = await copied(p, "Share result");
 	await p.context().close();
-	return link;
+	return link.split("compare: ").at(-1);
 };
 
 

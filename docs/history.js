@@ -2,7 +2,7 @@ import { winPct } from "./lib/score.js";
 import { h, fixed, record, plural } from "./dom.js";
 import { site, customChallenges, store } from "./site.js";
 import { lastSeason } from "./challenge.js";
-import { handoffHint, play, progressActions } from "./play.js";
+import { progressActions } from "./play.js";
 import { badge } from "./art.js";
 import { picture } from "./photos.js";
 import { pair, scoreLink } from "./board.js";
@@ -61,8 +61,8 @@ export const profileSummary = games => {
 		highlights(games),
 		active && h("section",{class:"on-deck"},h("h2",null,active.started ? "In progress" : "Next up"),
 			picture(c,"card"),h("a",{href:"#/challenge/"+c.id},c.title),
-			h("p",null,"Export after the " + lastSeason(c) + " playoffs or if fired."),
-			active.started ? progressActions(c) : [play(c), handoffHint()])];
+			h("p",null,"Use Tools > Export League after the " + lastSeason(c) + " playoffs or if fired."),
+			active.started ? progressActions(c) : h("a",{href:"#/challenge/"+c.id},"View challenge"))];
 };
 
 export const highlights = games => {
