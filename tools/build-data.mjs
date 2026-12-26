@@ -25,6 +25,10 @@ const addNames = (d, b) => {
 const load = (b) => (cache[b] ??= useRealTeams(addNames(JSON.parse(fs.readFileSync(`${gen}/base/${b}.json`, "utf8")), b)));
 const yr = (s) => `${s - 1}-${String(s).slice(2)}`;
 const bases = {}, out = [];
+// The game adds scouting error to the ratings it shows and leaves injured players out of the current team rating. Pages show those numbers; scoring keeps the true ones.
+const shown = (p) => { const r = p.ratings.at(-1); return Math.round(Math.min(100, Math.max(0, r.ovr + (r.fuzz ?? 0)))); };
+const teamOvr = (list) => Math.round(((list.sort((a, b) => b - a).slice(0, 10).reduce((sum, o, i) => sum + 0.3334 * Math.exp(-0.1609 * i) * o, 0) - 102.98) * 50) / 15 + 50);
+const shownTeam = (d, tid) => teamOvr(d.players.filter((p) => p.tid === tid && !(p.injury?.gamesRemaining > 0)).map(shown));
 const baseInfo = (id, file) => {
 	if (bases[id]) return bases[id];
 	const d = load(id), season = d.gameAttributes.season, late = d.gameAttributes.phase >= 3;
@@ -33,7 +37,7 @@ const baseInfo = (id, file) => {
 		label: late ? `Summer ${season} (before the draft)` : `${yr(season)} preseason`,
 		startingSeason: d.gameAttributes.startingSeason, firstSeason: late ? season + 1 : season,
 		startLabel: late ? `Summer ${season}, right before the draft` : `Before the ${yr(season)} season`, file,
-		teams: d.teams.filter((t) => !t.disabled).map((t) => ({ tid: t.tid, abbrev: t.abbrev, name: `${t.region} ${t.name}`, colors: t.colors, startOvr: d._ovr[t.tid], startRank: ranked.indexOf(t) + 1 })).sort((a, b) => a.name.localeCompare(b.name)),
+		teams: d.teams.filter((t) => !t.disabled).map((t) => ({ tid: t.tid, abbrev: t.abbrev, name: `${t.region} ${t.name}`, colors: t.colors, ...(t.imgURL && { logo: t.imgURL }), startOvr: d._ovr[t.tid], shownOvr: shownTeam(d, t.tid), startRank: ranked.indexOf(t) + 1 })).sort((a, b) => a.name.localeCompare(b.name)),
 	});
 };
 const SRID = { GS: "GSW", NYC: "NYK", SA: "SAS", BKN: "BRK", NOL: "NOP" };
@@ -46,9 +50,9 @@ const add = (s, baseId, tid) => {
 	const { _ovr, ...clean } = d;
 	const gz = zlib.gzipSync(JSON.stringify(prepareLeague(clean, { id: s.id, tid })), { level: 9 });
 	fs.writeFileSync(`${docs}/${file}`, gz);
-	const stars = d.players.filter((p) => p.tid === tid).map((p) => ({ name: `${p.firstName} ${p.lastName}`, ovr: p.ratings.at(-1).ovr, age: d.gameAttributes.season - p.born.year })).sort((a, b) => b.ovr - a.ovr).slice(0, 5);
-	out.push({ id: s.id, title: s.title, year: info.firstSeason - (info.firstSeason > info.startingSeason ? 1 : 0), era: s.era, team: t.name, abbrev: t.abbrev, tid, colors: t.colors, baseId, file,
-		startingSeason: info.startingSeason, firstSeason: info.firstSeason, seasons: SEASONS, startLabel: info.startLabel, tagline: s.tagline, stars, startOvr: t.startOvr, startRank: t.startRank, ...(NOTES[s.id] && { note: NOTES[s.id] }) });
+	const stars = d.players.filter((p) => p.tid === tid).map((p) => ({ name: `${p.firstName} ${p.lastName}`, ovr: shown(p), age: d.gameAttributes.season - p.born.year })).sort((a, b) => b.ovr - a.ovr).slice(0, 5);
+	out.push({ id: s.id, title: s.title, year: info.firstSeason - (info.firstSeason > info.startingSeason ? 1 : 0), era: s.era, team: t.name, abbrev: t.abbrev, tid, colors: t.colors, ...(t.logo && { logo: t.logo }), baseId, file,
+		startingSeason: info.startingSeason, firstSeason: info.firstSeason, seasons: SEASONS, startLabel: info.startLabel, tagline: s.tagline, stars, startOvr: t.startOvr, shownOvr: t.shownOvr, startRank: t.startRank, ...(NOTES[s.id] && { note: NOTES[s.id] }) });
 	return gz.length;
 };
 let bytes = 0;

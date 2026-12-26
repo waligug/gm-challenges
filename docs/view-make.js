@@ -22,7 +22,7 @@ export const makeView = async ({ signal }) => {
 		loading = new AbortController();
 		const b = site.bases[base.value];
 		profile.replaceChildren(h("h2", null, t.name), scene({ ...t, year: b.startingSeason }, { size: "card" }),
-			h("div", { class: "teampreview" }, h("strong", null, `Rating ${Math.round(t.startOvr)}`), `Starts ${ordinal(t.startRank)} of ${b.teams.length}`),
+			h("div", { class: "teampreview" }, h("strong", null, `Rating ${Math.round(t.shownOvr ?? t.startOvr)}`), `Starts ${ordinal(t.startRank)} of ${b.teams.length}`),
 			roster({ ...t, file: b.file }, loading.signal));
 	};
 	const fillTeams = () => {

@@ -91,7 +91,7 @@ export const challengeFromDef = (def, bases) => {
 		id: defId(def), custom: true, def, title: def.title, year: base.startingSeason, era: "custom",
 		team: t.name, abbrev: t.abbrev, tid: t.tid, colors: t.colors, baseId: def.base, file: base.file,
 		startingSeason: base.startingSeason, firstSeason: base.firstSeason, seasons: def.seasons, startLabel: base.startLabel,
-		tagline: "", story: def.story, stars: [], startOvr: t.startOvr, startRank: t.startRank, rules: def.rules, deadline: def.deadline,
+		tagline: "", story: def.story, stars: [], startOvr: t.startOvr, shownOvr: t.shownOvr, logo: t.logo, startRank: t.startRank, rules: def.rules, deadline: def.deadline,
 	};
 };
 export const lastSeason = (c) => c.firstSeason + c.seasons - 1;

@@ -81,7 +81,7 @@ export const challengeView = async (c, { signal }) => {
 				h("section", { class: "profile" }, h("h2", null, "Team profile"),
 					h("div", { class: "club" }, jersey(c), h("strong", null, c.year + " " + c.team)),
 					h("table", null, h("tbody", null,
-						row("Team rating", Math.round(c.startOvr)), row("League rank", ordinal(c.startRank) + " of " + teamCount(c)),
+						row("Team rating", Math.round(c.shownOvr ?? c.startOvr)), row("League rank", ordinal(c.startRank) + " of " + teamCount(c)),
 						par !== null && row(averageLabel(c), fixed(par)))),
 					done && roster(c, signal)),
 				h("section", null, h("h2", null, "Rules"),
