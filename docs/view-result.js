@@ -2,7 +2,7 @@ import { runFacts, runStory, who } from "./run-story.js";
 import { lineScore } from "./linescore.js";
 import { badge } from "./art.js";
 import { scored } from "./store.js";
-import { lineChart } from "./charts.js";
+import { tradeDuel, tradeViewer } from "./trades.js";
 import { recapBox } from "./recap.js";
 import { seasonName, fixed, h, teamVars } from "./dom.js";
 import { find, parFor, store } from "./site.js";
@@ -19,14 +19,7 @@ export const breakdown = (r, challenge) => {
 	const rows = r.run.seasons;
 	const bars = scoreSheet(challenge, r, null, parFor(challenge, r.run.complete || r.fired ? challenge.seasons : rows.length));
 	const table = lineScore(challenge,[r]);
-	const years = rows.map((x) => seasonName(x.season));
-	const revenue = rows.length>1 && r.trades.length>=2 && r.trades.length<=4 && h("section", { class: "charts" },
-		lineChart({ title: "Revenue", labels: years, format: (v) => `$${Math.round(v / 1000)}M`, series: [{ name: "League average", values: rows.map((x) => x.leagueAvgRevenue) }, { name: challenge.abbrev, main: true, values: rows.map((x) => x.revenue) }] }));
-	const trades = r.trades.length > 0 && h("section", {class:"trade-log"}, h("h2", null, "Biggest trades"),
-		h("ul", { class: "trades" }, r.trades.map((t) => h("li", null,
-			h("p", { class: "trade-head" }, `${seasonName(t.season)}, with ${t.with}`),
-			h("dl", null, h("dt", null, "Got"), h("dd", null, t.got.join(", ") || "Nothing"), h("dt", null, "Gave"), h("dd", null, t.gave.join(", ") || "Nothing"))))));
-	return [bars, table, trades, revenue];
+	return [bars, table, tradeViewer(challenge, r)];
 };
 
 const blockedView = (c) => ({ redirect: "#/challenge/" + c.id });
@@ -67,7 +60,7 @@ export const resultView = async (cid, which, id, flash, report = false) => {
 	const title = `${practice ? "Your run" : r.name}: ${c.title}`;
 	if (multi && !report) return { title, body: h("div", { class: "result" },
 		rows.length > 2 && summary(c, r),
-		notice, boxScore(c, rows),
+		notice, boxScore(c, rows), tradeDuel(c, rows),
 		h("details", { class: "details" }, h("summary", null, r.name + " · Full report"),
 			scoreBlock(r, par, c), h("div", { class: "flow" }, breakdown(r, c))), recap) };
 	return { title, body: h("div", { class: "result report", vars },
@@ -85,6 +78,6 @@ export const compareView = async (cid, a, b) => {
 	return {
 		title: c.title,
 		body: h("div", { class: "comparison" },
-			boxScore(c, pair)),
+			boxScore(c, pair), tradeDuel(c, pair)),
 	};
 };

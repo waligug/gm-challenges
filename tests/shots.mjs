@@ -116,10 +116,6 @@ await run({ real: true }, async ({open}) => {
 			await shot("live-result");
 			if (!await page.locator(".flow .sheet + .line-score").count()) throw Error("Missing season log after points");
 			if (width === 1280) {
-				if (!await page.locator(".flow").evaluate(el => {
-					const chart = el.querySelector(".charts"), trades = el.querySelector(".trade-log");
-					return !chart || chart.offsetTop===trades.offsetTop && chart.offsetHeight===trades.offsetHeight;
-				})) throw Error("Revenue left a gap next to trades");
 				const dl = page.waitForEvent("download");
 				await page.getByRole("button", { name: "Save image" }).click();
 				await (await dl).saveAs(decodeURI(path("live-card.png")));
@@ -235,7 +231,7 @@ await run({}, async ({ open, problems }) => {
 		await page.locator(".ranked li").filter({hasText:"Bob"}).getByText("Compare").click();
 		await page.getByRole("heading", {name:"Head-to-head"}).waitFor();
 		await shot("compare");
-		if (size.width === 1280 && await page.evaluate(()=>document.body.scrollHeight>1000)) problems.push("Long comparison");
+		if (size.width === 1280 && await page.evaluate(()=>document.querySelector(".comparison").firstElementChild.getBoundingClientRect().bottom+scrollY>1000)) problems.push("Long comparison");
 		if (label === "phone") {
 			await page.locator(".paired-log summary").click();
 			await shot("seasons-closed");

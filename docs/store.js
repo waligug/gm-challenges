@@ -14,11 +14,13 @@ const invalid = () => {
 const num = (x, min, max, int = true) => (typeof x === "number" && x >= min && x <= max && (!int || Number.isInteger(x)) ? x : invalid());
 const ROW = ["won", "lost", "tied", "otl", "playoffRoundsWon", "numPlayoffRounds", "revenue", "expense", "leagueAvgRevenue", "salaryCap", "ovrStart", "ovrEnd"];
 
+// Traded players travel as [name, rating, age, win shares x10, position], picks as [name, 0, 0, win shares x10, who it became].
+const packAsset = (a) => typeof a === "string" ? a : a.ws === undefined ? a.name : [a.name, a.ovr ?? 0, a.age ?? 0, Math.round(a.ws * 10), (a.pick ? a.became : a.pos) ?? ""];
 // A result is { cid, pid, name, at, u, run, trades }. at = when it was uploaded, u = when anything in it last changed.
 export const packResult = (r) => [
 	r.cid, r.pid, r.name, r.at, r.u, r.run.fired ? 1 : 0, r.run.futureRatio,
 	r.run.seasons.map((s) => ROW.map((k) => s[k] ?? null)),
-	r.trades.map((t) => [t.season, t.with, t.got, t.gave]),
+	r.trades.map((t) => [t.season, t.with, t.got.map(packAsset), t.gave.map(packAsset), t.summer ? 1 : 0]),
 	...(r.start ? [[r.start.checked, r.start.matched]] : []),
 ];
 // Checks every value. Totals are never in the link; they are worked out from the seasons.
@@ -40,7 +42,12 @@ export const unpackResult = (p, challenge, now = Date.now()) => {
 		return s;
 	});
 	const text = (x) => cleanText(x, 60) || "Unknown";
-	const list = (x) => (Array.isArray(x) ? x.slice(0, 20).map(text) : invalid());
+	const piece = (x) => {
+		if (!Array.isArray(x)) return { name: text(x) };
+		const [name, ovr, age, ws, more] = x, pick = !num(ovr, 0, 100), extra = cleanText(more ?? "", 60);
+		return { name: text(name), ...(pick ? { pick } : { ovr, age: num(age, 0, 100) }), ws: num(ws, -1000, 5000) / 10, ...(extra && { [pick ? "became" : "pos"]: extra }) };
+	};
+	const list = (x) => (Array.isArray(x) ? x.slice(0, 20).map(piece) : invalid());
 	if (!Array.isArray(trades)) invalid();
 	let start;
 	if (p[9] !== undefined) {
@@ -52,7 +59,7 @@ export const unpackResult = (p, challenge, now = Date.now()) => {
 	return {
 		...(start && { start }), cid, pid, name: cleanText(name, LIMITS.name) || "No name", at: time(at), u: time(u),
 		run: { seasons, futureRatio: num(futureRatio, 0, 100, false), fired: !!fired },
-		trades: trades.slice(0, 8).map((t) => (Array.isArray(t) ? { season: num(t[0], 1900, 5000), with: text(t[1]), got: list(t[2]), gave: list(t[3]) } : invalid())),
+		trades: trades.slice(0, 8).map((t) => (Array.isArray(t) ? { season: num(t[0], 1900, 5000), with: text(t[1]), got: list(t[2]), gave: list(t[3]), summer: !!t[4] } : invalid())),
 	};
 };
 

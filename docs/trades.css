@@ -1,0 +1,55 @@
+.trade-room { grid-column:1/-1; min-width:0; margin-top:16px; }
+.flow > .trade-room { margin-top:0; }
+.trade-room > h2 { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:0; padding:8px 10px; background:#060606; color:#fff; font:bold 17px Arial,sans-serif; letter-spacing:0; text-transform:none; }
+.trade-net { font-size:13px; font-weight:normal; }
+.trade-net b { font-size:17px; }
+.trade-key { margin:0; padding:7px 10px; background:#dcebfb; color:#12304f; font:12px/1.4 Arial,sans-serif; }
+.deals { list-style:none; margin:10px 0 0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr)); gap:12px; align-items:start; }
+.deals.lead,.duel .deals { grid-template-columns:minmax(0,1fr); }
+.deal { border:1px solid #88a9cd; background:#fff; }
+.deal h3 { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin:0; padding:7px 10px; background:linear-gradient(#0d4a8f,#002b66); color:#fff; font:bold 13px Arial,sans-serif; }
+.deal h3 em { padding:2px 7px; background:#ffc644; color:#2b1a00; font-style:normal; }
+.trade-verdict { margin-left:auto; padding:3px 8px; font-size:13px; }
+.trade-verdict.won { background:#d9f2dd; color:#0b4a1e; }
+.trade-verdict.lost { background:#fbdcdc; color:#83090f; }
+.trade-verdict.even { background:#e6edf5; color:#17324f; }
+.trade-sides { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr)); gap:1px; background:#b9cfe6; }
+.trade-side { background:#fff; }
+.trade-side h4 { display:flex; align-items:center; gap:7px; margin:0; padding:7px 9px; border-bottom:1px solid #b9cfe6; background:#eaf3fd; color:#00265c; font:bold 13px Arial,sans-serif; }
+.trade-side.winner h4 { background:#ffecae; color:#2b1a00; }
+.trade-room b,.trade-verdict { font-weight:700; }
+.trade-side h4 b { margin-left:auto; font-size:18px; white-space:nowrap; }
+.trade-side h4 .uniform { width:28px; height:28px; flex:none; margin:0; }
+.trade-side h4 .uniform :is(img,svg) { width:100%; height:100%; object-fit:contain; }
+.trade-side ul { list-style:none; margin:0; padding:0; }
+.trade-side > p,.duel-sides p { margin:0; padding:10px; font-size:13px; }
+.piece { display:grid; grid-template-columns:34px minmax(0,1fr) 46px; align-items:center; gap:9px; padding:7px 9px; }
+.piece + .piece { border-top:1px solid #dbe7f4; }
+.tile { display:grid; place-items:center; width:34px; height:30px; background:#dfe6ee; color:#22364d; font:bold 16px Arial,sans-serif; }
+.tile.star { background:#ffc644; color:#2b1a00; }
+.tile.starter { background:#0d4a8f; color:#fff; }
+.tile.bench { background:#b7d4f3; color:#00265c; }
+.tile.pick { background:#fff; border:1px dashed #56779b; color:#22364d; font-size:12px; }
+.piece-name strong { display:block; color:#111; font:bold 14px/1.25 Arial,sans-serif; }
+.piece-name small { display:block; color:#41566d; font:12px/1.35 Arial,sans-serif; }
+.piece-ws { text-align:right; font:14px Arial,sans-serif; }
+.piece-ws > i { display:block; height:5px; margin-top:3px; background:#d5e1ee; }
+.piece-ws > i > i { display:block; height:100%; width:calc(var(--w) * 100%); background:#0d4a8f; }
+.lead .piece-name strong { font-size:16px; }
+.lead .tile { width:42px; height:36px; font-size:19px; }
+.lead .tile.pick { font-size:13px; }
+.lead .piece { grid-template-columns:42px minmax(0,1fr) 90px; padding:9px 12px; }
+.lead .trade-side h4 { font-size:15px; }
+.lead .trade-side h4 b { font-size:24px; }
+.lead .trade-side h4 .uniform { width:38px; height:38px; }
+.lead .deal { border-width:2px; border-color:#0d4a8f; }
+.duel-sides { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)); gap:12px; margin-top:10px; }
+.duel-gm { display:flex; justify-content:space-between; margin:0; padding:8px 10px; background:#eaf3fd; color:#00265c; font:bold 16px Arial,sans-serif; }
+.duel-gm.winner { background:#ffecae; color:#2b1a00; }
+.duel .deals { margin-top:0; }
+@media(max-width:740px) {
+	.trade-verdict { margin-left:0; }
+	.lead .piece { grid-template-columns:42px minmax(0,1fr) 60px; }
+}
+.deals:not(.lead) > .deal:last-child:nth-child(odd) { grid-column:1/-1; }
+.deals:not(.lead) .deal h3 em { background:#dfe6ee; color:#22364d; }

@@ -48,6 +48,15 @@ test("results survive a link with the same score, and links stay short", async (
 	assert.equal(got[0].total, scored(rec, luka).total);
 	assert.deepEqual(got[0].trades, rec.trades);
 });
+test("trades carry win shares for the new team, and who a pick became", () => {
+	const [big, small] = good.trades;
+	const n = good.run.seasons.length;
+	assert.equal(big.got[0].ws, n * 3.5);
+	assert.deepEqual(big.gave.map((a) => a.ws), [n * 1.5, Math.round(n * 9) / 10, n * 0.5]);
+	assert.deepEqual([big.got[1].became, big.got[1].ws, big.summer], ["Remy Stone", 4.5, false]);
+	assert.equal(small.summer, true);
+	assert.equal(small.got[0].became, undefined);
+});
 test("bad numbers and unknown challenges in links are refused", () => {
 	const a = player("Ann"), rec = a.saveOfficial(luka, good), b = player("Bob");
 	const tweak = (fn) => {

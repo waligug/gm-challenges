@@ -79,15 +79,24 @@ export const extractRun = (data, { firstSeason, seasons, tid = attr(data.gameAtt
 };
 
 // Trades the user made during the challenge, biggest first
+// The user's biggest trades. Each asset has its rating when traded and the win shares it gave its new team up to the end of the challenge.
 export const extractTrades = (data, { firstSeason, seasons, tid = attr(data.gameAttributes, "userTid") }, limit = 8) => {
-	const names = new Map((data.players ?? []).map((p) => [p.pid, p]));
-	const label = (a) => {
-		if (a.pid !== undefined) {
-			const p = names.get(a.pid);
-			return a.name ?? (p ? `${p.firstName} ${p.lastName}` : "Unknown player");
+	const players = data.players ?? [], last = firstSeason + seasons - 1;
+	const names = new Map(players.map((p) => [p.pid, p]));
+	const drafted = new Map(players.filter((p) => p.draft?.dpid !== undefined).map((p) => [p.draft.dpid, p]));
+	const full = (p) => `${p.firstName} ${p.lastName}`;
+	const tenth = (n) => Math.round(n * 10) / 10 || 0;
+	const share = (p, from, team) => tenth((p.stats ?? []).reduce((n, s, i) => n + (i > from && s.tid === team && !s.playoffs && s.season <= last ? (s.ows ?? 0) + (s.dws ?? 0) : 0), 0));
+	const read = (a, team) => {
+		if (a.pid === undefined) {
+			const name = `${typeof a.season === "number" ? `${a.season} ` : ""}${a.round === 1 ? "1st" : "2nd"}-round pick`;
+			const p = drafted.get(a.dpid);
+			return { name, pick: true, ws: p ? share(p, -1, team) : 0, ...(p && { became: full(p) }) };
 		}
-		const s = typeof a.season === "number" ? `${a.season} ` : "";
-		return `${s}${a.round === 1 ? "1st" : "2nd"}-round pick`;
+		const p = names.get(a.pid), name = a.name ?? (p ? full(p) : "Unknown player");
+		const r = p?.ratings?.[a.ratingsIndex];
+		if (!r || !p.stats) return { name };
+		return { name, pos: r.pos, ovr: Math.round(Math.min(100, Math.max(0, r.ovr + (r.fuzz ?? 0)))), age: r.season - p.born.year, ws: share(p, a.statsIndex ?? -1, team) };
 	};
 	const weight = (a) => {
 		if (a.pid === undefined) return a.round === 1 ? 25 : 3;
@@ -96,14 +105,15 @@ export const extractTrades = (data, { firstSeason, seasons, tid = attr(data.game
 		return Math.max(0, Math.max(r?.ovr ?? 40, r?.pot ?? 40) - 40) ** 1.5;
 	};
 	return (data.events ?? [])
-		.filter((e) => e.type === "trade" && e.teams && e.tids?.includes(tid) && e.season >= firstSeason - 1 && e.season < firstSeason + seasons)
+		.filter((e) => e.type === "trade" && e.teams && e.tids?.includes(tid) && e.season >= firstSeason - 1 && e.season <= last)
 		.map((e) => {
 			// teams[i].assets are what tids[i] received
-			const me = e.tids.indexOf(tid), other = data.teams.find((t) => t.tid === e.tids[1 - me]);
+			const me = e.tids.indexOf(tid), them = e.tids[1 - me], other = data.teams.find((t) => t.tid === them);
 			const got = e.teams[me].assets, gave = e.teams[1 - me].assets;
-			return { season: e.season, with: other?.abbrev ?? "???", got: got.map(label), gave: gave.map(label), size: [...got, ...gave].reduce((a, x) => a + weight(x), 0) };
+			const trade = { season: e.season, with: other?.abbrev ?? "???", got: got.map((a) => read(a, tid)), gave: gave.map((a) => read(a, them)), summer: e.phase >= 4 };
+			return { ...trade, size: [...got, ...gave].reduce((n, x) => n + weight(x), 0) + 10 * Math.max(...[...trade.got, ...trade.gave].map((a) => a.ws ?? 0), 0) };
 		})
-		.sort((a, b) => b.size - a.size).slice(0, limit).sort((a, b) => a.season - b.season)
+		.sort((a, b) => b.size - a.size).slice(0, limit).sort((a, b) => a.season - b.season || a.summer - b.summer)
 		.map(({ size, ...t }) => t);
 };
 

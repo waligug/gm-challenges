@@ -60,10 +60,15 @@ const play = (c, seasons, ga = {}) => {
 		t.seasons.push({ tid: t.tid, season: c.firstSeason + i, won: w, lost: 82 - w, tied: 0, otl: 0, playoffRoundsWon: me ? rounds : -1, ovrStart: ovr - 3, ovrEnd: me ? ovr : 50, revenues: { gate: { amount: (me ? rev : 260 + i * 8) * 1000 } }, expenses: { salary: { amount: (me ? exp : 230) * 1000 } } });
 	});
 	const mine = data.players.filter((p) => p.tid === c.tid), other = data.players.filter((p) => p.tid === 13);
-	const asset = (p) => ({ pid: p.pid, name: `${p.firstName} ${p.lastName}`, ratingsIndex: 0 });
+	// Win shares per season before (row 0) and after the trade, for whichever team the player went to
+	const asset = (p, to, ws) => {
+		p.stats = [{ season: c.firstSeason, tid: p.tid, ows: 9, dws: 9 }, ...seasons.map((_, i) => ({ season: c.firstSeason + i, tid: to, ows: ws, dws: 0.5 })), { season: c.firstSeason, tid: to, playoffs: true, ows: 50, dws: 50 }];
+		return { pid: p.pid, name: `${p.firstName} ${p.lastName}`, ratingsIndex: 0, statsIndex: 0 };
+	};
+	if (seasons.length > 2) data.players.push({ pid: 9001, tid: -1, firstName: "Remy", lastName: "Stone", born: { year: c.firstSeason - 17 }, draft: { dpid: 501, year: c.firstSeason + 2 }, ratings: [{ season: last, ovr: 60, pot: 70 }], stats: [{ season: last, tid: c.tid, ows: 3, dws: 1.5 }] });
 	(data.events ??= []).push(
-		{ eid: 1, type: "trade", season: c.firstSeason, tids: [c.tid, 13], teams: [{ assets: [asset(other[0]), { round: 1, season: c.firstSeason + 2 }] }, { assets: [asset(mine[1]), asset(mine[2]), asset(mine[5])] }] },
-		{ eid: 2, type: "trade", season: last, tids: [21, c.tid], teams: [{ assets: [asset(mine[7])] }, { assets: [{ round: 2, season: last }] }] });
+		{ eid: 1, type: "trade", season: c.firstSeason, tids: [c.tid, 13], teams: [{ assets: [asset(other[0], c.tid, 3), { dpid: 501, round: 1, season: c.firstSeason + 2 }] }, { assets: [asset(mine[1], 13, 1), asset(mine[2], 13, 0.4), asset(mine[5], 13, 0)] }] },
+		{ eid: 2, type: "trade", season: last, phase: 8, tids: [21, c.tid], teams: [{ assets: [asset(mine[7], 21, 0.2)] }, { assets: [{ round: 2, season: last }] }] });
 	Object.assign(data.gameAttributes, { season: last, phase: PHASE.DRAFT_LOTTERY, ...ga });
 	return data;
 };

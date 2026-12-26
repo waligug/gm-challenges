@@ -29,6 +29,9 @@ await run({}, async ({ open, url }) => {
 	assert.equal(await solo.locator(".report .points .category:visible").count(), 5);
 	assert.equal(await solo.locator(".proof,.box, .share input").count(), 0);
 	await checkSheet(solo.locator(".report .sheet"), [64.1]);
+	assert.equal(await solo.locator(".deals.lead .trade-verdict").innerText(), "Mavericks won by 7.5");
+	assert.match(await solo.locator(".deals.lead").innerText(), /Became Remy Stone/);
+	assert.equal(await solo.locator(".deal").count(), 2);
 	assert.match(await solo.locator(".writeup").innerText(), /20.9 points above the computer’s average/);
 	assert.equal(await solo.locator(".writeup h1").innerText(),"Mavericks win the 2029 title");
 	await solo.getByRole("link",{name:"Get recap"}).click();
@@ -205,7 +208,7 @@ await run({}, async ({ open, url }) => {
 	const recap = await copied(page, "Copy text");
 	assert.match(recap, /^Mavericks win the 2029 title\nAnn: 64\.1 out of 100, 20\.9 above the computer\n/);
 	assert.match(recap, /2028-29: 63-19, champions\n/);
-	assert.match(recap, /Total: 267-143\nLife after Luka \(2025-26 Dallas Mavericks\)\nChallenge: \S+#\/challenge\/fix-luka$/);
+	assert.match(recap, /Total: 267-143\nBest trade: .+ from the Lakers \(\+7\.5 win shares\)\nLife after Luka \(2025-26 Dallas Mavericks\)\nChallenge: \S+#\/challenge\/fix-luka$/);
 	const dl = page.waitForEvent("download");
 	await page.getByRole("button", { name: "Save image" }).click();
 	assert.equal((await dl).suggestedFilename(), "life-after-luka-ann.png");

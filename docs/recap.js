@@ -1,4 +1,5 @@
 // A short recap of a run to paste into a chat, and the same thing as a plain picture.
+import { bestTradeLine } from "./trades.js";
 import { logoURL } from "./art.js";
 import { fixed, h, record, seasonName } from "./dom.js";
 import { MAX } from "./lib/score.js";
@@ -24,6 +25,7 @@ export const recapText = (c, r, par) => [
 	...r.run.seasons.map((s) => `${seasonName(s.season)}: ${record(s)}, ${lower(finishLabel(s))}`),
 	"",
 	`Total: ${totals(r)}`,
+	...(bestTradeLine(c, r) ? [bestTradeLine(c, r)] : []),
 	`${c.title} (${seasonName(c.firstSeason)} ${c.team})`,
 	...(c.custom ? [] : [`Challenge: ${ROOT}#/challenge/${c.id}`]),
 ].join("\n");
