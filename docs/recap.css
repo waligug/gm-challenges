@@ -6,3 +6,5 @@
 .recap-picture img { display:block; width:100%; height:auto; }
 .recap-actions { display:flex; flex-wrap:wrap; gap:10px; }
 @media(max-width:740px) { .recap { grid-template-columns:minmax(0,1fr); } }
+.seasons :is(td,thead th) { overflow-wrap:normal; }
+@media(max-width:740px) { .line-score .seasons .year td { padding-inline:1px; } .line-score .seasons .finish-line { font-size:12px; letter-spacing:-.3px; } }

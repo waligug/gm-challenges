@@ -197,7 +197,7 @@ await run({}, async ({ open, url }) => {
 	assert.equal(await page.locator(".share input").count(),0);
 	await upload(page,"bad.json");
 	await page.locator("dialog .notice a").waitFor();
-	await page.getByText("Saving as Ann").waitFor();
+	assert.equal(await page.getByText(/Saving as|after saving/).count(),0);
 	assert.equal(await page.locator("dialog .notice a").innerText(),"64.1");
 	assert.doesNotMatch(await page.locator("dialog").innerText(), /Official score saved/);
 	await page.getByRole("button",{name:"Just get a recap"}).click();

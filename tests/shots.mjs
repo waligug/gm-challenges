@@ -12,6 +12,7 @@ await run({ real: true }, async ({open}) => {
 	await Promise.all([1280,768,390].map(async width => {
 		const page = await open({width, height:850}, {reducedMotion:"reduce"});
 		const shot = async (name) => {
+			await page.waitForFunction(()=>!document.querySelector(".recap-picture img:not([src])"));
 			await page.locator("main img:visible").evaluateAll(images => Promise.all(images.map(i=>{ i.loading="eager"; return i.decode(); })));
 			if (await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth)) throw Error(name);
 			await audit(page,name+"-"+width);

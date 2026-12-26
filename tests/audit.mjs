@@ -51,6 +51,11 @@ export async function audit(page, screen) {
 		while (walk.nextNode()) {
 			const n = walk.currentNode, e = n.parentElement;
 			if (!n.data.trim() || !visible(e)) continue;
+			if (/\b(undefined|NaN|null)\b/.test(n.data)) problems.push("stray value "+location(e,n.data));
+			if (!e.closest("pre")) for (const m of n.data.matchAll(/(?<![\p{L}\d'])[\p{L}\d']{2,10}(?![\p{L}\d'])/gu)) {
+				range.setStart(n,m.index); range.setEnd(n,m.index+m[0].length);
+				if (new Set([...range.getClientRects()].map(r=>Math.round(r.top))).size > 1) problems.push("split word "+m[0]+" in "+tag(e));
+			}
 			range.selectNodeContents(n);
 			const css = getComputedStyle(e);
 			for (const rect of range.getClientRects()) add(e,n.data,rect,e instanceof SVGElement ? css.fill : css.color);

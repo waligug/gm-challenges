@@ -8,7 +8,7 @@ export const cup = () => s("svg", { class: "cup", viewBox: "0 0 24 28", width: 1
 
 export const finishLabel = season => {
 	const label = playoffLabel(season);
-	return label === "Conference finals" ? "Lost in conference finals" : label;
+	return label === "Conference finals" ? "Lost in conf. finals" : label;
 };
 
 export const finish = season => {
