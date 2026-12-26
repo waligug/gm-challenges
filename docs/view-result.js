@@ -4,9 +4,9 @@ import { lineScore } from "./linescore.js";
 import { badge } from "./art.js";
 import { scored } from "./store.js";
 import { lineChart } from "./charts.js";
-import { resultCard } from "./card.js";
+import { recapBox } from "./recap.js";
 import { seasonName, fixed, h, money, plural, record, teamVars } from "./dom.js";
-import { averageLabel, find, parFor, saveBlob, slug, store, toast } from "./site.js";
+import { find, parFor, store } from "./site.js";
 import { message } from "./app.js";
 import { scoreSheet, verdictText } from "./sheet.js";
 import { boxScore, shareResult, titles } from "./board.js";
@@ -43,13 +43,13 @@ const award = (r) => r && (r.fired || titles(r) > 0) && h("span", { class: "awar
 const summary = (c, r) => h("div", {class:"summary"},
 	banner(c), r && (r.fired || titles(r) > 0) && h("strong", null, award(r), r.name + " · " + outcome(r)));
 
-const reportHeader = (c, r, average, practice, sharing, image, multi) =>
+const reportHeader = (c, r, average, practice, sharing, multi) =>
 	h("header",{class:"report-cover"},
 		h("div",{class:"report-team"},badge(c),h("div",null,h("a",{href:"#/challenge/"+c.id},c.title),h("small",null,seasonName(c.firstSeason)+" "+c.team))),
 		h("div",{class:"identity"},h("h1",{tabindex:-1},practice ? "Practice run" : r.name),
 			h("span",{class:"status-line"},award(r),outcome(r),r.late && " (late)")),
 		scoreBlock(r,average,c),newsFrame(c),
-		h("div",{class:"actions"},sharing,image,multi && h("a",{href:"#/challenge/"+c.id},"Leaderboard")));
+		h("div",{class:"actions"},sharing,multi && h("a",{href:"#/challenge/"+c.id},"Leaderboard")));
 
 export const resultView = async (cid, which, id, flash, report = false) => {
 	const c = find(cid);
@@ -59,16 +59,7 @@ export const resultView = async (cid, which, id, flash, report = false) => {
 	if (!practice && !store.canView(cid, id)) return blockedView(c);
 	const r = scored(rec, c), par = parFor(c), vars = teamVars(c.colors);
 
-	const image = h("button", {
-		type: "button", class: "textbtn",
-		onclick: async () => {
-			try {
-				saveBlob(await resultCard({ challenge: c, result: r, par, vars, detail: [c.team, outcome(r), practice && "Practice"].filter(Boolean).join(" · "), averageLabel: averageLabel(c) }), `${slug(c.title)}-${slug(r.name)}.png`);
-			} catch (e) {
-				toast(e.message);
-			}
-		},
-	}, "Download image");
+	const recap = recapBox(c, r, par, practice);
 	const rows = practice ? [] : store.leaderboard(c).rows;
 	const multi = rows.length > 1;
 	const sharing = !practice && shareResult(c, rec, multi && rec.pid === store.me.pid);
@@ -76,12 +67,12 @@ export const resultView = async (cid, which, id, flash, report = false) => {
 	const title = `${r.name || "Practice"}: ${c.title}`;
 	if (multi && !report) return { title, body: h("div", { class: "result" },
 		rows.length > 2 && summary(c, r),
-		notice, boxScore(c, rows),
+		notice, boxScore(c, rows), recap,
 		h("details", { class: "details" }, h("summary", null, r.name + " · Full report"),
-			scoreBlock(r, par, c), image, h("div", { class: "flow" }, breakdown(r, c)))) };
+			scoreBlock(r, par, c), h("div", { class: "flow" }, breakdown(r, c)))) };
 	return { title, body: h("div", { class: "result report", vars },
-		reportHeader(c, r, par, practice, sharing, image, multi),
-		notice, h("div", { class: "flow" }, breakdown(r, c))) };
+		reportHeader(c, r, par, practice, sharing, multi),
+		notice, recap, h("div", { class: "flow" }, breakdown(r, c))) };
 };
 
 export const compareView = async (cid, a, b) => {

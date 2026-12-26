@@ -134,7 +134,7 @@ await run({}, async ({ open, url }) => {
 		await upload(page, file);
 		await page.locator("dialog").getByText(msg).waitFor();
 		assert.equal(await page.getByLabel("Leaderboard name").count(), 0);
-		assert.equal(await page.getByRole("button", { name:"Save as practice" }).count(), Number(file === "god.json"));
+		assert.equal(await page.getByRole("button", { name:"Just get a recap" }).count(), Number(file === "god.json"));
 		await page.keyboard.press("Escape");
 	}
 	assert.equal(await page.evaluate(() => Object.keys(JSON.parse(localStorage["gm-challenges"]).results["fix-luka"]).length), 1, "nothing saved yet");
@@ -177,8 +177,12 @@ await run({}, async ({ open, url }) => {
 	const message = await copied(page,"Share result");
 	assert.ok(message.startsWith("Ann finished Life after Luka. Play it and compare: "+url));
 	const annLink = message.split("compare: ").at(-1);
+	const recap = await copied(page, "Copy text");
+	assert.match(recap, /^Life after Luka \(2025-26 Dallas Mavericks\)\nAnn: 64\.1 out of 100, 20\.9 above the computer\n/);
+	assert.match(recap, /2028-29: 63-19, champions\n/);
+	assert.match(recap, /Total: 267-143, 1 title\nChallenge: \S+#\/challenge\/fix-luka$/);
 	const dl = page.waitForEvent("download");
-	await page.getByRole("button", { name: "Download image" }).click();
+	await page.getByRole("button", { name: "Save image" }).click();
 	assert.equal((await dl).suggestedFilename(), "life-after-luka-ann.png");
 	await page.goto(bobLink);
 	await page.waitForURL(/#\/compare\//);
@@ -196,7 +200,7 @@ await run({}, async ({ open, url }) => {
 	await page.getByText("Saving as Ann").waitFor();
 	assert.equal(await page.locator("dialog .notice a").innerText(),"64.1");
 	assert.doesNotMatch(await page.locator("dialog").innerText(), /Official score saved/);
-	await page.getByRole("button",{name:"Save as practice"}).click();
+	await page.getByRole("button",{name:"Just get a recap"}).click();
 	await page.getByRole("heading", { name: "Practice run" }).waitFor();
 
 	await splitSeries(page);

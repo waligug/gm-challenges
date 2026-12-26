@@ -32,14 +32,14 @@ const saveOptions = (c, a) => {
 	return h("form", { onsubmit: (e) => { e.preventDefault(); if (official) save("official"); } },
 		locked && h("p", {class:"notice"}, "You already have an official score: ",
 			h("a", {href:`#/result/${c.id}/${locked.pid}/report`, onclick:()=>dialog.close()}, fixed(scored(locked,c).total)),
-			". This run can only be saved as practice."),
+			". You can still get a recap of this run."),
 		store.me.name && h("p",{class:"saving-as"},"Saving as ",h("b",null,store.me.name)),
 		h("p",null,"You'll see your score after saving"),
 		official && !store.me.name && h("div", { class: "field" }, h("label", { for: name.id }, "Leaderboard name"), name),
 		h("div", { class: "save-options" },
 			official && h("div", null, h("button", { class: "btn primary" }, "Save official score"),h("small",null,"This can't be changed")),
-			h("div", null, h("button", { type: "button", class: "btn", onclick: () => save("practice") }, "Save as practice"),
-				h("small", null, "Private, unlimited tries"))));
+			h("div", null, h("button", { type: "button", class: "btn", onclick: () => save("practice") }, "Just get a recap"),
+				h("small", null, "Not on the leaderboard"))));
 };
 
 const review = (c, a) => {

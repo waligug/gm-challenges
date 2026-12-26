@@ -109,7 +109,7 @@ await run({ real: true }, async ({open}) => {
 			)) throw Error("Report panels are misaligned");
 			if (width === 1280) {
 				const dl = page.waitForEvent("download");
-				await page.getByRole("button", { name: "Download image" }).click();
+				await page.getByRole("button", { name: "Save image" }).click();
 				await (await dl).saveAs(decodeURI(path("live-card.png")));
 			}
 			await page.evaluate(async () => {
@@ -215,7 +215,7 @@ await run({}, async ({ open, problems }) => {
 		await page.evaluate(()=>scrollTo(0,0));
 		if (label === "desktop") {
 			const dl = page.waitForEvent("download");
-			await page.getByRole("button", { name: "Download image" }).click();
+			await page.getByRole("button", { name: "Save image" }).click();
 			await (await dl).saveAs(decodeURI(path("share-card.png")));
 		}
 		await page.locator(".ranked li").filter({hasText:"Bob"}).getByText("Compare").click();

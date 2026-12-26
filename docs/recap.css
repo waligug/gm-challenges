@@ -1,0 +1,8 @@
+.recap { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:10px 18px; margin-block:14px; }
+.result .recap > h2 { grid-column:1/-1; margin:0; padding:0 0 6px; background:none; border-bottom:2px solid var(--navy); color:#bc111a; font-size:16px; letter-spacing:2px; text-transform:uppercase; }
+.recap-text,.recap-image { display:flex; flex-direction:column; align-items:flex-start; gap:10px; }
+.recap pre { flex:1; width:100%; margin:0; padding:12px 14px; border:1px solid #9db7d5; background:#fff; color:#111; font:14px/1.5 Arial,sans-serif; white-space:pre-wrap; overflow-wrap:anywhere; user-select:all; }
+.recap-picture { width:100%; border:1px solid #9db7d5; }
+.recap-picture img { display:block; width:100%; height:auto; }
+.recap-actions { display:flex; flex-wrap:wrap; gap:10px; }
+@media(max-width:740px) { .recap { grid-template-columns:minmax(0,1fr); } }
