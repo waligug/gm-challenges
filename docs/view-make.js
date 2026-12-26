@@ -1,7 +1,9 @@
 import { CAPS, DIFFICULTIES, LIMITS, RESTRICTIONS, defId, normalizeDef } from "./challenge.js";
-import { scene } from "./scenes.js";
+import { badge } from "./art.js";
+import { stories } from "./home.js";
+import { picture } from "./photos.js";
 import { roster } from "./roster.js";
-import { h, ordinal } from "./dom.js";
+import { h, ordinal, teamVars } from "./dom.js";
 import { site, store } from "./site.js";
 import { message } from "./app.js";
 
@@ -13,6 +15,12 @@ export const makeView = async ({ signal }) => {
 	const base = h("select", { id: "base", onchange: () => fillTeams() }, bases.map(([id, b]) => h("option", { value: id }, b.label)));
 	const team = h("select", { id: "team", onchange: () => showTeam() });
 	const profile = h("section", { class: "preview", "aria-live": "polite" });
+	const side = h("aside", {class:"side-b"});
+	const mobile = h("aside",{class:"mobile-preview"});
+	const phone = matchMedia("(max-width:740px)");
+	const position = () => (phone.matches ? mobile : side).append(profile);
+	position();
+	phone.addEventListener("change", position, {signal});
 	let loading;
 	signal.addEventListener("abort", () => loading?.abort(), { once: true });
 	const current = () => site.bases[base.value].teams.find((t) => t.tid === Number(team.value));
@@ -21,7 +29,9 @@ export const makeView = async ({ signal }) => {
 		loading?.abort();
 		loading = new AbortController();
 		const b = site.bases[base.value];
-		profile.replaceChildren(h("h2", null, t.name), scene({ ...t, year: b.startingSeason }, { size: "card" }),
+		const club = site.scenarios.find(c => c.team === t.name && Math.abs(c.year - b.startingSeason) < 2);
+		profile.replaceChildren(h("h2", null, t.name),
+			h("div", {class:"club-preview",vars:teamVars(t.colors)}, picture(club ?? {...t, custom:true,year:b.startingSeason}, "card"),badge(t)),
 			h("div", { class: "teampreview" }, h("strong", null, `Rating ${Math.round(t.shownOvr ?? t.startOvr)}`), `Starts ${ordinal(t.startRank)} of ${b.teams.length}`),
 			roster({ ...t, file: b.file }, loading.signal));
 	};
@@ -65,10 +75,9 @@ export const makeView = async ({ signal }) => {
 	};
 	return {
 		title: "Create a challenge",
-		rail: h("aside", null, profile),
-		body: h("div", { class: "narrow" }, h("h1", { tabindex: "-1" }, "Create a challenge"),
+		body: h("div", { class:"columns builder" }, h("div", { class: "narrow" }, h("h1", { tabindex: "-1" }, "Create a challenge"),
 			h("form", { class: "make", onsubmit: submit },
-				h("section", null, h("h2", null, "Team"), h("div", { class: "settings" }, field("base", "Starting point", base), field("team", "Team", team))),
+				h("section", null, h("h2", null, "Team"), h("div", { class: "settings" }, field("base", "Starting point", base), field("team", "Team", team)), mobile),
 				h("section", null, h("h2", null, "Length and settings"),
 					h("div", { class: "field" }, h("label", { for: "seasons" }, "Seasons (1 to 10)"), h("div", { class: "row", role: "group", "aria-label": "Seasons" }, seasons, quick)),
 					h("div", { class: "settings" }, field("difficulty", "Difficulty", difficulty), field("cap", "Salary cap", cap)), field("deadline", "Deadline (optional)", deadline, "Later results are marked late.")),
@@ -76,5 +85,6 @@ export const makeView = async ({ signal }) => {
 					h("fieldset", { class: "choices" }, h("legend", null, h("h2", null, "Restrictions")), checks),
 					field("title", "Title (optional)", title), field("story", "Story (optional)", story)),
 				error, h("button", { class: "btn primary big" }, "Create challenge"))),
+			h("aside",{class:"side-a"},stories("Recent starts",site.scenarios.slice(0,3))),side),
 	};
 };

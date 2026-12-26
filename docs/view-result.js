@@ -7,7 +7,7 @@ import { averageLabel, find, parFor, saveBlob, slug, store, toast } from "./site
 import { message } from "./app.js";
 import { scoreSheet, signed } from "./sheet.js";
 import { boxScore, shareResult, titles } from "./board.js";
-import { picture } from "./photos.js";
+import { banner } from "./photos.js";
 import { trophy, fired } from "./scenes.js";
 const profit = (r) => r.revenue - r.expense;
 const outcome = (r) => {
@@ -40,7 +40,7 @@ export const breakdown = (r, challenge) => {
 			}))));
 	const years = rows.map((x) => String(x.season));
 	const charts = h("section", { class: "charts" },
-		lineChart({ title: "Team rating", labels: ["Start", ...years], format: (v) => String(Math.round(v)), series: [{ name: "Team rating", main: true, values: [challenge.startOvr ?? null, ...rows.map((x) => x.ovrEnd ?? null)] }] }),
+		lineChart({ title: "Team rating", labels: ["Start", ...years], format: (v) => String(Math.round(v)), series: [{ name: "Team rating", main: true, values: [challenge.shownOvr ?? challenge.startOvr ?? null, ...rows.map((x) => x.ovrEnd ?? null)] }] }),
 		lineChart({ title: "Revenue", labels: years, format: (v) => `$${Math.round(v / 1000)}M`, series: [{ name: "League average", values: rows.map((x) => x.leagueAvgRevenue) }, { name: challenge.abbrev, main: true, values: rows.map((x) => x.revenue) }] }));
 	const trades = r.trades.length > 0 && h("section", null, h("h2", null, "Biggest trades"),
 		h("ul", { class: "trades" }, r.trades.map((t) => h("li", null,
@@ -52,16 +52,13 @@ export const breakdown = (r, challenge) => {
 const blockedView = (c) => ({ redirect: "#/challenge/" + c.id });
 
 const award = (r) => r && (r.fired || titles(r) > 0) && h("span", { class: "award" }, r.fired ? fired() : trophy());
-const summary = (c, r) => h("div", { class: "summary" },
-	h("div", { class: "band" }, picture(c, "header")),
-	h("div", null, h("h1", { tabindex: -1 }, c.title), c.year, !c.title.includes(c.team) && " " + c.team),
-	r && (r.fired || titles(r) > 0) && h("strong", null, award(r), r.name + " · " + outcome(r)));
+const summary = (c, r) => h("div", {class:"summary"},
+	banner(c), r && (r.fired || titles(r) > 0) && h("strong", null, award(r), r.name + " · " + outcome(r)));
 
 const reportHeader = (c, r, average, practice, sharing, image, multi) =>
 	h("header", { class: "final" },
-		h("div", { class: "bar" }, h("a", { href: "#/challenge/" + c.id }, c.title), h("small", null, c.year + " " + c.abbrev)),
+		banner(c, true),
 		h("div", { class: "final-line" },
-			h("div", { class: "plate" }, picture(c, "header")),
 			h("div", { class: "identity" }, h("h1", { tabindex: -1 }, practice ? "Practice run" : r.name),
 				h("span", { class: "status-line" }, award(r), outcome(r), r.late && " (late)")),
 			scoreBlock(r, average, c)),

@@ -32,14 +32,8 @@ const customView = async (payload, ctx) => {
 
 // ---- you
 const profileRail = () => {
-	const state = store.read();
-	const counts = [
-		["Official scores", Object.values(state.results).filter((runs) => runs[state.me.pid]).length],
-		["Practice runs", Object.values(state.practice).flat().length],
-		["Custom challenges", Object.keys(state.customs).length],
-	];
-	return h("aside", null, h("section", null, h("h2", null, "In this browser"),
-		h("table", null, h("tbody", null, counts.map(([label, n]) => h("tr", null, h("th", { scope: "row" }, label), h("td", null, n)))))), rail());
+	const top = rail();
+	return top && h("aside",null,top);
 };
 
 const youView = async () => {
@@ -73,7 +67,7 @@ const youView = async () => {
 					} catch (err) {
 						error.textContent = err.message;
 					}
-				} }, h("label", { for: "code" }, "Backup code"), code, error, h("button", { class: "btn" }, "Restore"))), picks()),
+				} }, h("label", { for: "code" }, "Backup code"), code, error, h("button", { class: "btn" }, "Restore"))), picks(false,true)),
 	};
 };
 
@@ -117,7 +111,7 @@ const route = async () => {
 	}
 	header();
 	for (const a of document.querySelectorAll("nav a")) {
-		if (a.hash === "#/" + page) a.setAttribute("aria-current", "page");
+		if (a.hash === "#/" + (["challenge","practice","result","compare","custom"].includes(page) ? "" : page)) a.setAttribute("aria-current", "page");
 		else a.removeAttribute("aria-current");
 	}
 	const side = view.rail ?? (page === "you" && profileRail());

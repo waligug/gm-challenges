@@ -7,6 +7,7 @@ import { copied, fixture, fiveGMs, go, playCustom, run, seedFriend, splitSeries,
 const checkSheet = async (root, totals) => {
 	assert.deepEqual(await root.locator(".points .limit").allTextContents(), ["30","35","15","10","10","100"]);
 	assert.equal(await root.locator(".points .track").count(), totals.length * 5);
+	await root.evaluate(el => Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished)));
 	const bars = await root.locator(".stack").evaluateAll(bars => bars.map(bar => {
 		const width = bar.getBoundingClientRect().width;
 		const mark = bar.querySelector("i");
@@ -32,7 +33,7 @@ await run({}, async ({ open, url }) => {
 	await checkSheet(solo.locator(".sheet"), [64.7]);
 	await go(solo, "#/standings");
 	assert.equal(await solo.locator(".totals tbody tr").count(), 1);
-	assert.equal(await solo.locator(".totals tbody td").nth(2).innerText(), "0");
+	assert.equal(await solo.locator(".totals tbody td").nth(2).innerText(), "0-0");
 	assert.equal(await solo.locator(".best").count(), 0);
 	await solo.getByRole("button", {name:"Invite"}).waitFor();
 	await solo.context().close();
@@ -136,8 +137,8 @@ await run({}, async ({ open, url }) => {
 	await page.locator("main").dispatchEvent("drop", { dataTransfer: dt });
 	await page.getByLabel("Leaderboard name").fill("Ann");
 	await page.getByText(/One try, can't be changed/).waitFor();
-	await checkSheet(page.locator("dialog .sheet"), [64.7]);
-	assert.equal(await page.locator("dialog .proof").getAttribute("title"), "390 of 390 players match.");
+	assert.equal(await page.locator("dialog .sheet, dialog .scoreblock, dialog .total").count(), 0);
+	assert.equal(await page.locator("dialog .proof").innerText(), "Same start confirmed");
 	await page.getByRole("button",{name:"Save official score"}).click();
 	await page.locator(".verdict").waitFor();
 	assert.match(await main(), /Ann wins by 48.7/);
@@ -168,8 +169,8 @@ await run({}, async ({ open, url }) => {
 
 	await splitSeries(page);
 	await go(page, "#/standings");
-	assert.equal(await page.locator(".series").innerText(), "Tied 1-1");
-	assert.match(await page.locator(".inner aside .leaders a").getAttribute("href"), /^#\/compare\//);
+	assert.equal(await page.locator(".series").count(), 0);
+	assert.match(await page.locator(".match a[href^=\"#/compare/\"]").first().getAttribute("href"), /^#\/compare\//);
 	assert.equal(await page.locator(".totals tbody tr").count(), 2);
 	await page.locator(".match a").last().click();
 	await page.getByRole("heading", { name:"Head-to-head" }).waitFor();
@@ -181,9 +182,10 @@ await run({}, async ({ open, url }) => {
 	assert.equal(await page.locator(".totals tbody tr").count(), 5);
 	assert.equal(await page.locator(".match").count(), 4);
 	const top = page.locator(".totals tbody tr").first();
-	assert.equal(await top.locator("th").innerText(), "Bob");
+	assert.equal(await top.locator("th").innerText(), "Sam");
 	assert.equal(await top.locator(".best").count(), 1);
-	assert.equal(await top.locator("td").nth(2).innerText(), "1");
+	assert.equal(await top.locator("td").nth(2).innerText(), "1-0");
+	assert.equal(await page.locator(".totals tbody tr").filter({hasText:"Bob"}).locator("td").nth(2).innerText(), "1-2");
 	assert.equal(await page.locator(".totals tbody tr").filter({hasText:"Ann"}).locator("td").nth(1).innerText(), "3");
 	assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 	assert.equal(await page.locator(".match").first().locator(".best").count(), 0);

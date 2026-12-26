@@ -4,7 +4,8 @@ import { customChallenges, parFor, site, started, store } from "./site.js";
 import { best, signed } from "./sheet.js";
 import { pair, scoreLink, titles } from "./board.js";
 import { invite, play, progressActions } from "./play.js";
-import { jersey } from "./art.js";
+import { badge } from "./art.js";
+import { stories } from "./home.js";
 import { picks } from "./picks.js";
 import { rankManagers } from "./rank.js";
 
@@ -18,7 +19,7 @@ const collect = () => {
 		const par = parFor(c);
 		const byId = new Map();
 		for (const r of rows) {
-			if (!gms.has(r.pid)) gms.set(r.pid, { pid: r.pid, name: r.name, played: 0, wins: 0, titles: 0, scores: [], margins: [], series: [] });
+			if (!gms.has(r.pid)) gms.set(r.pid, { pid: r.pid, name: r.name, played: 0, wins: 0, losses: 0, titles: 0, scores: [], margins: [], series: [] });
 			const gm = gms.get(r.pid);
 			gm.played++;
 			byId.set(r.pid, r);
@@ -30,7 +31,11 @@ const collect = () => {
 			gm.scores.push(r.total);
 			if (par !== null) gm.margins.push(r.total - par);
 			gm.titles += titles(r);
-			if (winner === r) gm.wins++;
+			for (const other of rows) {
+				const order = compareResults(r, other);
+				if (order < 0) gm.wins++;
+				else if (order > 0) gm.losses++;
+			}
 			if (!r.isMe) {
 				gm.series.push(compareResults(mine, r));
 				const at = Math.max(r.at, mine.at);
@@ -44,11 +49,11 @@ const collect = () => {
 };
 
 const totals = (managers, pid) => h("table", { class: "totals" },
-	h("thead", null, h("tr", null, ["#", "GM", "Played", "Wins", "Avg.", "+/−", "Titles"].map((name) => h("th", { scope: "col" }, name)))),
+	h("thead", null, h("tr", null, ["#", "GM", "Played", "W-L", "Avg.", "+/−", "Titles"].map((name) => h("th", { scope: "col" }, name)))),
 	h("tbody", null, managers.map((gm) => h("tr", null,
 		best(gm.rank === 1 && managers[1]?.rank === 2, gm.rank ?? "-"),
 		h("th", { scope: "row" }, gm.name, gm.pid === pid && " (you)"),
-		h("td", null, gm.played), h("td", null, gm.scores.length ? gm.wins : "-"),
+		h("td", null, gm.played), h("td", null, gm.scores.length ? gm.wins + "-" + gm.losses : "-"),
 		h("td", null, gm.average === null ? "-" : fixed(gm.average)), h("td", null, gm.margin === null ? "-" : signed(gm.margin)),
 		h("td", null, gm.scores.length ? gm.titles : "-")))));
 
@@ -59,7 +64,7 @@ const challengeRow = ({ c, mine, byId, winner }, managers) => {
 	const played = managers.filter((gm) => byId.has(gm.pid)).sort((a, b) => Number(!!byId.get(b.pid).isMe) - Number(!!byId.get(a.pid).isMe));
 	const href = "#/challenge/" + c.id;
 	return h("li", { class: "match" },
-		h("div", { class: "match-title" }, jersey(c),
+		h("div", { class: "match-title" }, badge(c),
 			h("a", { href }, c.title), h("small", null, c.year)),
 		!mine ? h("div", { class: "pending" },
 			names(played), " finished", started(c) ? progressActions(c) : play(c))
@@ -85,14 +90,18 @@ const series = ({ name, last, series: results }) => {
 export const standingsView = () => {
 	const { managers, games } = collect();
 	const rivals = managers.filter((gm) => gm.series.length);
-	return { title: "Standings", body: h("div", { class: rivals.length ? "inner" : "standalone" },
+	const unplayed = site.scenarios.filter(c=>!games.some(g=>g.c.id === c.id));
+	return { title: "Standings", body: h("div", { class: "columns league" },
 		h("div", { class: "standings" }, h("h1", { tabindex: -1 }, "Standings"),
+			h("p",null,"Includes GMs whose result links you’ve opened."),
 			games.length ? [
 				h("section", null, h("h2", null, "Official results"), totals(managers, store.me.pid),
-					h("p", { class: "hint" }, "Ranked by wins, then margin over the computer's average (+/−), then average score."),
+					h("p", { class: "hint" }, "Ranked by head-to-head wins, then margin over the computer's average (+/−), then average score."),
 					games.some((g) => !g.mine) && h("p", { class: "hint" }, "Hidden scores count toward Played only.")),
 				h("section", null, h("h2", null, "By challenge"), h("ul", { class: "matches" }, games.map((g) => challengeRow(g, managers)))) ]
 				: [h("p", null, "Save an official score or open a result link to start the standings."), picks(true), h("a", { href: "#/", class: "back" }, "All challenges")]),
-		rivals.length > 0 && h("aside", null,
-			h("section", null, h("h2", null, "Your matchups"), h("ul", { class: "leaders" }, rivals.map(series))))) };
+		h("aside", {class:"side-a"}, games.length ? stories("Recent results", games.slice().sort((a,b)=>(b.mine?.at??0)-(a.mine?.at??0)).slice(0,3).map(g=>g.c)) : stories("Classics",unplayed.slice(-3))),
+		h("aside", {class:"side-b"},
+			rivals.length > 1 && h("section", null, h("h2", null, "Your matchups"), h("ul", { class: "leaders" }, rivals.map(series))),
+			unplayed.length > 0 && stories("Next up", games.length ? unplayed.slice(0,3) : unplayed.slice(3,-3).slice(0,3)))) };
 };

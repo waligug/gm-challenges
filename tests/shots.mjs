@@ -9,7 +9,7 @@ const path = (n) => new URL(n, DIR).pathname.replace(/^\/(\w:)/, "$1");
 
 await run({ real: true }, async ({open}) => {
 	await Promise.all([1280,390].map(async width => {
-		const page = await open({width, height:850});
+		const page = await open({width, height:850}, {reducedMotion:"reduce"});
 		const shot = async (name) => {
 			await page.locator("main img:visible").evaluateAll(images => Promise.all(images.map(i=>{ i.loading="eager"; return i.decode(); })));
 			if (await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth)) throw Error(name);
@@ -23,6 +23,8 @@ await run({ real: true }, async ({open}) => {
 		await page.getByLabel("Search challenges").fill("Chicago");
 		await shot("search");
 		await page.getByLabel("Search challenges").fill("");
+		await go(page,"#/standings");
+		await shot("standings-new");
 		await go(page,"#/credits");
 		await shot("credits");
 		const photoCount = await page.locator(".credits li").count();
@@ -100,6 +102,8 @@ await run({ real: true }, async ({open}) => {
 			await page.reload();
 			await page.locator(".verdict").waitFor();
 			await shot("live-duel");
+			await go(page,"#/standings");
+			await shot("live-standings");
 		}
 	}));
 });
@@ -118,7 +122,7 @@ await run({}, async ({ open, problems }) => {
 			if (wide) problems.push(`${name}-${label} overflows: ${wide}`);
 		};
 		await shot("home-new");
-		const solo = await open(size, more);
+		const solo = await open(size, {reducedMotion:"reduce", ...more});
 		await upload(solo, "good.json", {name:"Ann"});
 		await solo.locator(".report .seasons").waitFor();
 		await solo.screenshot({path:path("solo-"+label+".png"), fullPage:true});

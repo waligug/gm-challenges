@@ -13,7 +13,7 @@ export const run = async (opts, fn) => {
 		page.setDefaultTimeout(15_000);
 		page.on("console", (m) => ["error", "warning"].includes(m.type()) && problems.push(`console: ${m.text()}`));
 		page.on("pageerror", (e) => problems.push(`error: ${e.message}`));
-		page.on("request", (r) => !r.url().startsWith(site.url) && !/^(blob|data):/.test(r.url()) && problems.push(`outside request: ${r.url()}`));
+		page.on("request", (r) => !r.url().startsWith(site.url) && !r.url().startsWith("https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/") && !/^(blob|data):/.test(r.url()) && problems.push(`outside request: ${r.url()}`));
 		await page.goto(site.url);
 		await page.locator("h1").waitFor();
 		return page;

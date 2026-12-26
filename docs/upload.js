@@ -31,12 +31,11 @@ const saveOptions = (c, a) => {
 	};
 	return h("form", { onsubmit: (e) => { e.preventDefault(); if (official) save("official"); } },
 		locked && h("p", null, "Official score saved"),
-		official && h("p", null, h("b", null, "Official"), " · One try, can't be changed"),
-		h("p", null, h("b", null, "Practice"), " · Private, unlimited tries"),
 		official && !store.me.name && h("div", { class: "field" }, h("label", { for: name.id }, "Leaderboard name"), name),
-		h("div", { class: "actions" },
-			official && h("button", { class: "btn primary" }, "Save official score"),
-			h("button", { type: "button", class: "btn", onclick: () => save("practice") }, "Save as practice")));
+		h("div", { class: "save-options" },
+			official && h("div", null, h("button", { class: "btn primary" }, "Save official score"), h("small", null, "One try, can't be changed")),
+			h("div", null, h("button", { type: "button", class: "btn", onclick: () => save("practice") }, "Save as practice"),
+				h("small", null, "Private, unlimited tries"))));
 };
 
 const review = (c, a) => {
@@ -48,8 +47,10 @@ const review = (c, a) => {
 	if (a.start) body.append(startCheck(a.start));
 	if (a.errors.length) body.append(h("div", { class: "notice bad", role: "alert" },
 		h("strong", null, a.usable ? "Practice only" : "Can't score this file"), errors.map((e) => h("p", null, e))));
-	if (!a.usable) return body.append(retry());
+	if (!a.usable) return body.append(...retry());
 	body.append(...a.warnings.map((w) => h("p", { class: "notice" }, w)));
+	// A finished run must be saved before any of its points are shown.
+	if (a.final) return body.append(saveOptions(c, a));
 	const played = a.run.seasons.length;
 	if (!a.final) {
 		markStarted(c, played);
@@ -59,20 +60,20 @@ const review = (c, a) => {
 		body.append(h("p", null, "Current score"));
 	}
 	// Apply the same field and range checks used for incoming result links before rendering.
-	const span = a.final ? c : { ...c, seasons: played };
+	const span = { ...c, seasons: played };
 	const now = Date.now();
 	const r = scored(unpackResult(packResult({ ...a, cid: c.id, pid: store.me.pid, at: now, u: now }), span), span);
 	body.append(scoreBlock(r, parFor(c, span.seasons), c));
 	const [bars, ...report] = breakdown(r, c);
 	body.append(bars);
-	if (a.final) body.append(saveOptions(c, a));
+	bars.querySelector(".total")?.remove();
 	body.append(h("details", { open: !a.final }, h("summary", null, "Seasons, charts and trades"), report));
 };
 
-const retry = () => h("button", { class: "btn primary", onclick: () => {
+const retry = () => [h("p", null, "In Basketball GM, use Tools > Export League and choose that file."), h("button", { class: "btn primary", onclick: () => {
 	dialog.close();
 	picker.click();
-} }, "Choose another file");
+} }, "Choose another file")];
 
 let active;
 const open = async (file) => {
@@ -104,7 +105,7 @@ const open = async (file) => {
 		if (signal.aborted) return;
 		status.className = "error";
 		status.textContent = e.message;
-		body.append(retry());
+		body.append(...retry());
 	}
 };
 

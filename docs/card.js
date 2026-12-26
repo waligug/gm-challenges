@@ -1,5 +1,6 @@
 // The downloadable result picture.
 import { scene } from "./scenes.js";
+import { jersey, logoURL } from "./art.js";
 import { photo } from "./photos.js";
 import { colors, segments } from "./sheet.js";
 import { MAX } from "./lib/score.js";
@@ -33,7 +34,25 @@ export const resultCard = async ({ challenge, result, par, vars, detail, average
 	rect(navy, 0, 0, 1200, 630);
 	rect("#fff", 20, 20, 1160, 590);
 	rect("#060606", 20, 20, 1160, 65);
-	text("GM CHALLENGES", 44, 66, 39, { weight: "italic 900" });
+	const mark = new Image();
+	const url = logoURL(challenge);
+	if (url) {
+		mark.crossOrigin = "anonymous";
+		mark.src = url;
+		try { await mark.decode(); } catch { /* Use the jersey. */ }
+	}
+	if (!mark.naturalWidth) {
+		const svg = jersey(challenge).querySelector("svg");
+		svg.setAttribute("width", "112");
+		svg.setAttribute("height", "142");
+		const xml = new XMLSerializer().serializeToString(svg).replace(/var\(--([\w-]+)\)/g, (_, k) => vars[k]);
+		mark.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+		await mark.decode();
+	}
+	rect("#fff", 28, 24, 57, 57);
+	const mw = 55 * mark.naturalWidth / mark.naturalHeight;
+	x.drawImage(mark, 56.5 - mw/2, 25, mw, 55);
+	text("GM CHALLENGES", 100, 65, 34, { weight: "italic 900" });
 	text(challenge.title, 1150, 64, 34, { align: "right", max: 730 });
 	const p = photo(challenge);
 	const image = new Image();

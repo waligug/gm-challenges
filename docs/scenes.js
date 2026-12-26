@@ -274,7 +274,7 @@ function draw(c, kind, wide) {
 			rect(-96,-5,192,320,wood),rect(-87,-6,174,298,ink),
 			rect(-79,4,158,239,down("#03102d","#4c3852","#111229")),
 			rect(-86,9,172,6,"#f4cab1"),rect(-86,46,172,9,wood),rect(-76,56,152,6,steel),
-			rect(-47,17,94,25,team,2),words(0,37,i===0?String(c.year ?? c.startingSeason ?? ""):String(5+i).padStart(2,"0"),22,type,i===0?63:31),
+			rect(-47,17,94,25,team,2),words(0,37,String(6+i).padStart(2,"0"),22,type,31),
 			line("M-60 97L-4 71C-9 49 11 48 7 62L2 68L63 97Z",shine,5),
 			((trio && Math.abs(i)<=1) || !i) && shirt(0,72,.78,i*4,trio ? "0"+(i+2) : year,trio && (c.id==="big3-bkn" ? i===0 : i===-1)),
 			rect(-87,244,174,18,wood),line("M-87 244H87","#f5ca88",3),
