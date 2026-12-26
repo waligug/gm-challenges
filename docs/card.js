@@ -2,7 +2,7 @@
 import { scene } from "./scenes.js";
 import { jersey, logoURL } from "./art.js";
 import { photo } from "./photos.js";
-import { colors, segments } from "./sheet.js";
+import { colors, segments, verdictText } from "./sheet.js";
 import { MAX } from "./lib/score.js";
 import { fixed } from "./dom.js";
 
@@ -13,7 +13,7 @@ export const resultCard = async ({ challenge, result, par, vars, detail, average
 	c.width = 1200;
 	c.height = 630;
 	const x = c.getContext("2d");
-	const text = (t, px, py, size, { color = "#f2f4f7", weight = 700, align = "left", max } = {}) => {
+	const text = (t, px, py, size, { color = "#ffffff", weight = 700, align = "left", max } = {}) => {
 		x.textAlign = align;
 		x.fillStyle = color;
 		do x.font = `${weight} ${size}px ${FONT}`;
@@ -30,7 +30,7 @@ export const resultCard = async ({ challenge, result, par, vars, detail, average
 		x.fillRect(left, top, w, h);
 	};
 	const navy = "#003285", red = "#bc111a", ink = "#06182e";
-	const on = { color: vars["on-team"], align: "center" };
+	const on = { color: "#fff", align: "center" };
 	rect(navy, 0, 0, 1200, 630);
 	rect("#fff", 20, 20, 1160, 590);
 	rect("#060606", 20, 20, 1160, 65);
@@ -63,6 +63,7 @@ export const resultCard = async ({ challenge, result, par, vars, detail, average
 	const hasPhoto = p && image.naturalWidth > 0;
 	const left = 36, top = 101, width = 360, height = 228;
 	rect(vars.team, left, top, width, 492);
+	rect("rgba(0,0,0,.57)",left,top,width,492);
 	if (!hasPhoto) {
 		const drawing = scene(challenge, { size: "card" });
 		drawing.setAttribute("width", "480");
@@ -75,14 +76,13 @@ export const resultCard = async ({ challenge, result, par, vars, detail, average
 	x.drawImage(image, (image.naturalWidth - w) * (p?.x ?? 50) / 100, (image.naturalHeight - h) * (p?.y ?? 50) / 100, w, h, left, top, width, height);
 	rect(vars.team2, left, top + height, width, 4);
 	text(fixed(result.total), 216, 422, 104, { ...on, max: 330 });
-	text("Grade " + result.grade, 216, 469, 34, on);
+	text("out of 100", 216, 457, 24, on);
 	if (par !== null) {
-		text(averageLabel, 216, 513, 24, { ...on, max: 335 });
-		text(fixed(par), 216, 548, 32, on);
+		text(verdictText(result.total,par), 216, 515, 24, { ...on, max:335 });
 	}
 	if (hasPhoto) text(p.credit + " · " + p.license, 216, 580, 18, { ...on, max: 338 });
 	text(result.name === "No name" ? "Practice" : result.name, 420, 149, 54, { max: 730, color: red });
-	text(detail, 420, 185, 25, { max: 730, weight: 400, color: ink });
+	text(detail, 420, 185, 23, { max: par === null ? 730 : 410, weight: 400, color: ink });
 	const entries = Object.entries(result.categories);
 	rect("#d4e1ef", 420, 202, 742, 22);
 	let offset = 420;
@@ -91,6 +91,8 @@ export const resultCard = async ({ challenge, result, par, vars, detail, average
 		offset += points * 7.42;
 	}
 	if (par !== null) {
+		rect(ink,846,156,316,38);
+		text(averageLabel + " " + fixed(par),1004,182,21,{...on,max:302});
 		rect("#fff", 416 + par * 7.42, 198, 8, 30);
 		rect(ink, 418 + par * 7.42, 196, 4, 34);
 	}

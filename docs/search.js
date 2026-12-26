@@ -18,15 +18,14 @@ export const search = (entries, query) => {
 		const team = words([c.team, c.abbrev, c.year, aliases[c.abbrev]].join(" "));
 		if ([...title, ...stars, ...details].includes("giannis")) stars.push("greek", "freak");
 		const fields = [team, title, stars, details];
-		let count = 0, score = 0;
+		let score = 0;
 		for (const term of terms) {
 			const exact = fields.findIndex((field) => field.includes(term));
 			const partial = exact < 0 ? fields.findIndex((field) => field.some((word) => word.startsWith(term))) : -1;
-			if (exact < 0 && partial < 0) continue;
-			count++;
-			score += exact >= 0 ? 10 - exact : 5 - partial;
+			if (exact < 0 && partial < 0) { score = 0; break; };
+			score += exact >= 0 ? [13,16,14,4][exact] : [7,10,9,1][partial];
 		}
-		if (count) results.push({ entry, count, score });
+		if (score) results.push({ entry, score });
 	}
-	return results.sort((a, b) => b.count - a.count || b.score - a.score).map((item) => item.entry);
+	return results.sort((a, b) => b.score - a.score).map((item) => item.entry);
 };

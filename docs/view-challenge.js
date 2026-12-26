@@ -3,7 +3,7 @@ import { DEFAULT_RULES } from "./lib/league.js";
 import { scored } from "./store.js";
 import { fixed, h, ordinal, plural } from "./dom.js";
 import { averageLabel, challengeHash, parFor, site, started, store, teamCount } from "./site.js";
-import { fallback, handoff, invite, play, progressActions } from "./play.js";
+import { handoffHint, invite, play, progressActions } from "./play.js";
 import { banner, credit, picture } from "./photos.js";
 import { roster } from "./roster.js";
 import { badge } from "./art.js";
@@ -17,7 +17,7 @@ const nextStep = (c) => {
 };
 
 const steps = () => h("ol", { class: "steps" },
-	["Play the seasons", "Tools > Export League", "Upload"].map((label) => h("li", null, label)));
+	["Play the seasons", "Tools > Export League", h("button",{class:"textbtn",type:"button",onclick:()=>document.getElementById("league-file").click()},"Upload")].map((label) => h("li", null, label)));
 
 export const feature = (c, home, signal) => {
 	const done = store.unlocked(c.id), progress = started(c), active = progress && !done;
@@ -41,9 +41,8 @@ export const feature = (c, home, signal) => {
 			done ? play(c, "Play for practice", "textbtn") : active ? progressActions(c) : play(c),
 			!home && (c.custom && !done && !active ? invite(c, "btn primary", "Copy invite link") : invite(c)),
 			home && !active && h("a", { href: `#/challenge/${c.id}` }, "Details")),
-		!done && !active && h("small", { class: "handoff" }, handoff()),
-		!home && !done && steps(),
-		!home && c.custom && fallback(c, signal));
+		!done && !active && handoffHint(),
+		!home && !done && steps());
 };
 
 const practiceList = (c) => {
@@ -92,7 +91,10 @@ export const challengeView = async (c, { signal }) => {
 						row("Salary cap", CAPS.find((x) => x[1] === rules.salaryCapType)[0]))),
 					c.deadline && h("p", null, "Due ", date(c.deadline)),
 					limits.length > 0 && h("ul", null, limits.map(([, label, hint]) => h("li", null, h("strong", null, label), hint && " " + hint))),
-					h("p", null, "Everyone gets the same players, draft prospects and player growth. Games and injuries are random. No God Mode, forced wins or changes to the team settings."))),
-			!done && related(c)),
+					h("table", {class:"rules-list"},h("tbody",null,
+						row("Identical", "Roster, draft class and player growth"),
+						row("Random", "Games and injuries"),
+						row("Not allowed", "God Mode, forced wins and team setting changes"))))),
+			related(c)),
 	};
 };

@@ -82,7 +82,7 @@ export const boxScore = (c, rows, duel = false) => {
 						h("a", { href: scoreLink(c, p) }, (two ? "" : "#" + p.rank + " ") + p.name),
 						p.isMe && " (you)", p.fired && h("small", null, "Fired"), p.late && h("small", null, "Late"))),
 					two && h("th", { scope: "col", title: players[0].name + " minus " + players[1].name }, "Diff."))),
-				pointRows(players, legend),
+				pointRows(players, legend, c),
 				h("tbody", { class: "records" },
 					row("Titles", (p) => p.titles, String, "year", integer),
 					row("Record", (p) => p.totals.won, (_, p) => record(p.totals), "", winGap),

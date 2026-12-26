@@ -1,5 +1,5 @@
 import { LIMITS, lastSeason, unpackDef } from "./challenge.js";
-import { h, plural } from "./dom.js";
+import { fixed, h, plural } from "./dom.js";
 import { ROOT, find, fromDef, markStarted, parFor, runJob, site, startCheck, store } from "./site.js";
 import { packResult, scored, unpackResult } from "./store.js";
 import { breakdown, scoreBlock } from "./view-result.js";
@@ -14,7 +14,7 @@ const close = h("button", { class: "close", onclick: () => dialog.close() }, "Cl
 dialog.append(h("div", { class: "bar" }, title, close), status, body);
 
 const saveOptions = (c, a) => {
-	const locked = store.unlocked(c.id);
+	const locked = store.mine(c.id);
 	const official = !locked && !a.errors.length;
 	const name = h("input", { id: "player-name", maxlength: LIMITS.name, autocomplete: "nickname", required: true });
 	const save = (kind) => {
@@ -30,7 +30,9 @@ const saveOptions = (c, a) => {
 		}
 	};
 	return h("form", { onsubmit: (e) => { e.preventDefault(); if (official) save("official"); } },
-		locked && h("p", null, "Official score saved"),
+		locked && h("p", {class:"notice"}, "You already have an official score: ",
+			h("a", {href:`#/result/${c.id}/${locked.pid}/report`, onclick:()=>dialog.close()}, fixed(scored(locked,c).total)),
+			". This run can only be saved as practice."),
 		official && !store.me.name && h("div", { class: "field" }, h("label", { for: name.id }, "Leaderboard name"), name),
 		h("div", { class: "save-options" },
 			official && h("div", null, h("button", { class: "btn primary" }, "Save official score"), h("small", null, "One try, can't be changed")),

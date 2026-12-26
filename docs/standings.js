@@ -5,6 +5,7 @@ import { best, signed } from "./sheet.js";
 import { pair, scoreLink, titles } from "./board.js";
 import { invite, play, progressActions } from "./play.js";
 import { badge } from "./art.js";
+import { picture } from "./photos.js";
 import { stories } from "./home.js";
 import { picks } from "./picks.js";
 import { rankManagers } from "./rank.js";
@@ -49,11 +50,11 @@ const collect = () => {
 };
 
 const totals = (managers, pid) => h("table", { class: "totals" },
-	h("thead", null, h("tr", null, ["#", "GM", "Played", "W-L", "Avg.", "+/−", "Titles"].map((name) => h("th", { scope: "col" }, name)))),
+	h("thead", null, h("tr", null, ["#", "GM", "W-L", "Played", "Avg.", "vs computer", "Titles"].map((name) => h("th", { scope: "col" }, name)))),
 	h("tbody", null, managers.map((gm) => h("tr", null,
 		best(gm.rank === 1 && managers[1]?.rank === 2, gm.rank ?? "-"),
 		h("th", { scope: "row" }, gm.name, gm.pid === pid && " (you)"),
-		h("td", null, gm.played), h("td", null, gm.scores.length ? gm.wins + "-" + gm.losses : "-"),
+		h("td", {class:"wl"}, gm.scores.length ? gm.wins + "-" + gm.losses : "-"), h("td", null, gm.played),
 		h("td", null, gm.average === null ? "-" : fixed(gm.average)), h("td", null, gm.margin === null ? "-" : signed(gm.margin)),
 		h("td", null, gm.scores.length ? gm.titles : "-")))));
 
@@ -64,8 +65,8 @@ const challengeRow = ({ c, mine, byId, winner }, managers) => {
 	const played = managers.filter((gm) => byId.has(gm.pid)).sort((a, b) => Number(!!byId.get(b.pid).isMe) - Number(!!byId.get(a.pid).isMe));
 	const href = "#/challenge/" + c.id;
 	return h("li", { class: "match" },
-		h("div", { class: "match-title" }, badge(c),
-			h("a", { href }, c.title), h("small", null, c.year)),
+		h("div", { class: "match-title" }, picture(c,"card",true), badge(c),
+			h("a", { href }, c.title), h("small", null, c.year, played.length > 1 && h("span", null, played.length+" GMs"))),
 		!mine ? h("div", { class: "pending" },
 			names(played), " finished", started(c) ? progressActions(c) : play(c))
 			: h("table", { "aria-label": c.title }, h("tbody", null, played.map(({ pid }) => {
@@ -93,15 +94,15 @@ export const standingsView = () => {
 	const unplayed = site.scenarios.filter(c=>!games.some(g=>g.c.id === c.id));
 	return { title: "Standings", body: h("div", { class: "columns league" },
 		h("div", { class: "standings" }, h("h1", { tabindex: -1 }, "Standings"),
-			h("p",null,"Includes GMs whose result links you’ve opened."),
+			h("p",null,"Open a friend’s result link to add them here."),
+			games.length > 0 && h("p",{class:"head-note"},"Each challenge you both finish counts as one head-to-head matchup."),
 			games.length ? [
 				h("section", null, h("h2", null, "Official results"), totals(managers, store.me.pid),
-					h("p", { class: "hint" }, "Ranked by head-to-head wins, then margin over the computer's average (+/−), then average score."),
+					h("p", { class: "hint" }, "Ranked by head-to-head wins, then margin over the computer’s average, then average score."),
 					games.some((g) => !g.mine) && h("p", { class: "hint" }, "Hidden scores count toward Played only.")),
 				h("section", null, h("h2", null, "By challenge"), h("ul", { class: "matches" }, games.map((g) => challengeRow(g, managers)))) ]
-				: [h("p", null, "Save an official score or open a result link to start the standings."), picks(true), h("a", { href: "#/", class: "back" }, "All challenges")]),
-		h("aside", {class:"side-a"}, games.length ? stories("Recent results", games.slice().sort((a,b)=>(b.mine?.at??0)-(a.mine?.at??0)).slice(0,3).map(g=>g.c)) : stories("Classics",unplayed.slice(-3))),
+				: [picks(true), h("a", { href: "#/", class: "back" }, "All challenges")]),
 		h("aside", {class:"side-b"},
 			rivals.length > 1 && h("section", null, h("h2", null, "Your matchups"), h("ul", { class: "leaders" }, rivals.map(series))),
-			unplayed.length > 0 && stories("Next up", games.length ? unplayed.slice(0,3) : unplayed.slice(3,-3).slice(0,3)))) };
+			unplayed.length > 0 && stories("Next up", games.length ? unplayed.slice(0,3) : unplayed.slice(3,6)))) };
 };

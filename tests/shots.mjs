@@ -149,6 +149,8 @@ await run({}, async ({ open, problems }) => {
 		await shot("empty");
 		await go(page,"#/you");
 		await shot("backup");
+		await page.locator(".backup summary").click();
+		await shot("backup-open");
 		await go(page, "#/");
 		for (const l of links) {
 			await page.goto(l);
@@ -176,6 +178,10 @@ await run({}, async ({ open, problems }) => {
 		await page.getByRole("button", {name:"Save official score"}).click();
 		await page.locator(".result .box").waitFor();
 		await shot("result");
+		await upload(page,"bad.json");
+		await page.locator("dialog .notice a").waitFor();
+		await shot("second-upload");
+		await page.keyboard.press("Escape");
 		await page.locator(".details summary").click();
 		await shot("expanded");
 		await page.evaluate(()=>scrollTo(0,0));
@@ -216,8 +222,10 @@ await run({}, async ({ open, problems }) => {
 		await page.locator(".challenge").waitFor();
 		await page.locator(".roster").waitFor();
 		await shot("custom");
-		await page.locator(".fallback summary").click();
+		await page.evaluate(()=>{window.open=()=>null;});
+		await page.locator(".feature .play").click();
 		await shot("fallback");
+		await page.keyboard.press("Escape");
 		await go(page, "#/scoring");
 		await shot("scoring");
 		await go(page, "#/you");

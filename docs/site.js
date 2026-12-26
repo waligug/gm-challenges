@@ -69,11 +69,14 @@ export const copyButton = (label, make, done = "Link copied", cls = "btn") => {
 	};
 	return h("button", {
 		type: "button", class: cls,
-		onclick: async () => {
+		onclick: async (e) => {
+			const button = e.currentTarget;
 			const text = make();
 			try {
 				if (window.ClipboardItem && navigator.clipboard?.write) await navigator.clipboard.write([new ClipboardItem({ "text/plain": text.then((t) => new Blob([t], { type: "text/plain" })) })]);
 				else await navigator.clipboard.writeText(await text);
+				button.textContent = "Copied";
+				setTimeout(() => { button.textContent = label; }, 2200);
 				toast(done);
 			} catch {
 				show(await text);

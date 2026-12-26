@@ -53,7 +53,7 @@ const youView = async () => {
 					toast(err.message);
 				}
 			} }, h("label", { for: "name", class: "sr" }, "Your name"), name, h("button", { class: "btn" }, "Save"))),
-			h("section", null, h("h2", null, "Backup and restore"),
+			h("details", {class:"details backup"}, h("summary", null, "Backup and restore"),
 				h("p", null, "Back up your name, scores and custom challenges from this browser."),
 				copyButton("Copy backup code", backupCode, "Backup code copied"),
 				h("form", { class: "restore", onsubmit: async (e) => {
@@ -97,7 +97,7 @@ const route = async () => {
 		else if (page === "compare") view = await compareView(...rest);
 		else if (page === "credits") view = creditsView();
 		else if (page === "standings") view = standingsView();
-		else if (page === "make") view = await makeView(ctx);
+		else if (page === "make") view = await makeView({...ctx, teamCode:rest[0]});
 		else if (page === "scoring") view = await scoringView();
 		else if (page === "you") view = await youView();
 		else view = message("Page not found", "Check the link.", h("a", { class: "btn", href: "#/" }, "All challenges"));
